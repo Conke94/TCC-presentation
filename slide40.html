@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>40 · Apêndice: diagnóstico dos sinais</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  table { width: 100%; border-collapse: collapse; font: 400 16px/1.35 var(--sans); }
+  th { text-align: left; font: 600 12px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--tinta-2); padding: 0 8px 8px; border-bottom: 1.5px solid var(--preto); }
+  td { padding: 8px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  td:first-child { font-weight: 600; width: 190px; }
+  td:last-child { width: 300px; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Apêndice</span><h2>Diagnóstico dos sinais que orientou o pré-processamento</h2></header>
+
+  <section class="conteudo" style="bottom:70px">
+    <table>
+      <tr><th>Aspecto</th><th>Medição</th><th>Tratamento</th></tr>
+      <tr><td>Amostragem</td><td>mediana de 981 pacotes/s (90% das gravações entre 953 e 995)</td><td>reamostragem uniforme em 1 kHz</td></tr>
+      <tr><td>Fase</td><td>coerência entre pacotes de 0,03 na CSI bruta e de 0,995 na razão de CSI</td><td>razão de CSI com antena virtual</td></tr>
+      <tr><td>Ganho</td><td>ganho automático entre 40 e 63 dB, variando dentro da gravação</td><td>cancelado pela razão de CSI</td></tr>
+      <tr><td>Picos isolados</td><td>0,15% dos pacotes nas 16 gravações inspecionadas</td><td>remoção pela segunda diferença (z &gt; 6)</td></tr>
+      <tr><td>Ruído após a interpolação</td><td>na banda Doppler, mediana de 2 dB acima do medido entre 150 e 300 Hz</td><td>correção por simulação (γ)</td></tr>
+      <tr><td>Banda de 2,4 GHz</td><td>ruído de amplitude de ~36% da média (contra ~5% em 5 GHz); SNR típica abaixo de 0 dB</td><td>banda não utilizada</td></tr>
+      <tr><td>Canal estático</td><td>similaridade de 0,79 a 0,93 dentro da sessão e ~0,3 entre sessões</td><td>misturas só com a sessão 91; padronização por sessão</td></tr>
+    </table>
+    <p class="nota" style="margin-top:10px">Tabela 2 e Seção 4.3.1 do TCC. Em 2,4 GHz (λ ≈ 12,2 cm), o mesmo movimento produz menos da metade do deslocamento Doppler de 5 GHz (λ ≈ 5,6 cm).</p>
+  </section>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+</body>
+</html>

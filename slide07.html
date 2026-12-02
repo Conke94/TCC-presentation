@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · O conjunto de dados WiMANS</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  .fatos { width: 470px; flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 30px; align-content: start; }
+  .fato { border-top: 1.5px solid var(--preto); padding-top: 10px; }
+  .fato .v { font: 500 42px/1 var(--serifa); }
+  .fato .d { font: 400 15px/1.35 var(--sans); color: var(--tinta-2); margin-top: 6px; }
+  .dir { flex: 1; }
+  .ativ { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 14px; margin: 10px 0 22px; }
+  .ativ span { font: 500 16px/1.2 var(--sans); padding-left: 14px; position: relative; }
+  .ativ span::before { content: ""; position: absolute; left: 0; top: 5px; width: 7px; height: 7px; background: var(--amarelo); }
+  .ativ i { display: block; font: italic 400 12px/1.3 var(--sans); color: var(--tinta-3); }
+  #barras { width: 570px; height: 196px; }
+  .neste { position: absolute; left: 0; right: 0; bottom: 0; border-left: 8px solid var(--amarelo); padding: 4px 0 4px 16px;
+           font: 400 17px/1.4 var(--sans); }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Fundamentos</span><h2>O conjunto de dados WiMANS</h2></header>
+
+  <section class="conteudo">
+    <div class="colunas" style="height:auto">
+      <div class="fatos">
+        <div class="fato"><div class="v">11.286</div><div class="d">gravações de 3 s</div></div>
+        <div class="fato"><div class="v">2</div><div class="d">bandas: 2,4 e 5 GHz<br>(cada cena gravada nas duas)</div></div>
+        <div class="fato"><div class="v">3</div><div class="d">salas: sala de aula,<br>sala de reunião e sala vazia</div></div>
+        <div class="fato"><div class="v">0 a 5</div><div class="d">pessoas por gravação,<br>entre 6 voluntários</div></div>
+        <div class="fato"><div class="v">9</div><div class="d">atividades, com um rótulo<br>por pessoa</div></div>
+        <div class="fato"><div class="v">3 × 3</div><div class="d">antenas (Intel 5300), 30 subportadoras,<br>≈ 1.000 pacotes por segundo</div></div>
+      </div>
+      <div class="dir">
+        <div class="rotulo">As 9 atividades</div>
+        <div class="ativ">
+          <span>nada</span><span>andar</span><span>girar</span>
+          <span>pular</span><span>acenar</span><span>deitar</span>
+          <span>pegar objeto</span><span>sentar</span><span>levantar</span>
+        </div>
+        <div class="rotulo">Gravações em 5 GHz por número de pessoas</div>
+        <svg id="barras" viewBox="0 0 570 196" aria-label="Gravações em 5 GHz por número de pessoas"></svg>
+      </div>
+    </div>
+    <div class="neste"><b>Neste trabalho:</b> banda de 5 GHz (5.643 gravações). O agrupamento principal usa as 1.782 gravações com uma pessoa (18 sessões de 99); as gravações com 2 a 5 pessoas mostram os limites da abordagem.</div>
+  </section>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="nota">Huang et al. (2024) · <span class="pag"></span></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script>
+(function () {
+  'use strict';
+  const svg = document.getElementById('barras');
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); svg.appendChild(e); return e; };
+  const DADOS = [['0', 297], ['1', 1782], ['2', 891], ['3', 891], ['4', 891], ['5', 891]];
+  const base = 164, alt = 132, larg = 62, passo = 92, max = 1782;
+  el('line', { x1: 0, y1: base, x2: 560, y2: base, stroke: '#0A0A0A', 'stroke-width': 1.5 });
+  const barras = DADOS.map(([n, v], k) => {
+    const x = 14 + k * passo, h = alt * v / max;
+    const r = el('rect', { x, y: base, width: larg, height: 0, fill: n === '1' ? '#FCBC00' : 'rgba(10,10,10,.12)', stroke: '#0A0A0A', 'stroke-width': 1.2 });
+    const t = el('text', { x: x + larg / 2, y: base - h - 8, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 600, opacity: 0 });
+    t.textContent = v.toLocaleString('pt-BR');
+    const l = el('text', { x: x + larg / 2, y: base + 22, 'text-anchor': 'middle', 'font-size': 14 });
+    l.textContent = n + (n === '1' ? ' pessoa' : n === '0' ? ' (vazia)' : '');
+    return { r, t, h };
+  });
+  // as barras crescem ao abrir o slide
+  setTimeout(() => {
+    const t0 = performance.now();
+    const f = () => {
+      const u = Math.min(1, (performance.now() - t0) / 900), e = 1 - Math.pow(1 - u, 3);
+      barras.forEach(b => { b.r.setAttribute('y', base - b.h * e); b.r.setAttribute('height', b.h * e); b.t.setAttribute('opacity', u > .8 ? 1 : 0); });
+      if (u < 1) requestAnimationFrame(f);
+    };
+    f();
+  }, 300);
+})();
+</script>
+</body>
+</html>

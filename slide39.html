@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>39 · Apêndice: características e janelas</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  #barras { width: 640px; height: 380px; }
+  .dir { flex: 1; }
+  .fato { border-top: 1.5px solid var(--preto); padding: 8px 0 12px; }
+  .fato .v { font: 500 34px/1 var(--serifa); }
+  .fato .d { font: 400 15px/1.35 var(--sans); color: var(--tinta-2); margin-top: 6px; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Apêndice</span><h2>Blocos de características, redundância e janelas de 1 s</h2></header>
+
+  <section class="conteudo">
+    <div class="colunas" style="gap:40px">
+      <div><div class="rotulo" style="margin-bottom:6px">Ablação dos blocos · ARI (média ± desvio de 20 inicializações)</div><svg id="barras" viewBox="0 0 640 380"></svg></div>
+      <div class="dir">
+        <div class="fato"><div class="v">34 famílias</div><div class="d">de características redundantes (|ρ de Spearman| ≥ 0,8); a maior reúne 21 das 72</div></div>
+        <div class="fato"><div class="v">η² ≤ 0,60</div><div class="d">nenhuma característica sozinha explica as atividades</div></div>
+        <div class="fato"><div class="v">0,12 a 0,26</div><div class="d">ARI com janelas de 1 s (direto: 0,12–0,20; distribuição por gravação: 0,17–0,26), contra 0,33–0,37 com a gravação inteira</div></div>
+        <div class="fato"><div class="v">≈ 99%</div><div class="d">das 297 gravações sem pessoas caem no grupo de “sem movimento” (controle negativo)</div></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script src="assets/graficos.js"></script>
+<script>
+(function () {
+  const IT = [
+    { rotulo: 'Todas as características', valor: 0.327, desvio: 0.021, destaque: true },
+    { rotulo: 'Sem o envelope temporal', valor: 0.276, desvio: 0.012 },
+    { rotulo: 'Sem o perfil Doppler', valor: 0.296, desvio: 0.012 },
+    { rotulo: 'Sem as medidas resumo', valor: 0.310, desvio: 0.009 },
+    { rotulo: 'Só o perfil Doppler', valor: 0.207, desvio: 0.007 },
+    { rotulo: 'Só o envelope temporal', valor: 0.174, desvio: 0.005 },
+    { rotulo: 'Só as medidas resumo', valor: 0.240, desvio: 0.015 },
+  ];
+  const B = G.barrasH(document.getElementById('barras'), IT, { x0: 210, y0: 14, larg: 300, alt: 36, esp: 16, min: 0, max: 0.4, casas: 3 });
+  B.mostrar([0, 1, 2, 3, 4, 5, 6]);
+})();
+</script>
+</body>
+</html>

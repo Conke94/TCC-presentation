@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>22 · Características</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  .texto { width: 380px; flex: none; }
+  .texto h3 { font: 500 26px/1.15 var(--serifa); margin: 0 0 10px; }
+  .texto p { font-size: 17.5px; }
+  .medidas { columns: 2; column-gap: 18px; list-style: none; margin: 4px 0 0; padding: 0; }
+  .medidas li { font: 400 14px/1.35 var(--sans); padding-left: 12px; position: relative; break-inside: avoid; margin-bottom: 3px; }
+  .medidas li::before { content: ""; position: absolute; left: 0; top: 6px; width: 6px; height: 6px; background: var(--amarelo); }
+  .soma { font: 500 34px/1.2 var(--serifa); margin: 8px 0; }
+  #mapa { width: 680px; height: 400px; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Materiais e métodos</span><h2>Do espectrograma às 72 características</h2></header>
+
+  <section class="conteudo">
+    <div class="colunas">
+      <div class="texto" id="texto"></div>
+      <div style="flex:1"><div class="fig"><canvas id="mapa"></canvas></div>
+        <p class="nota" style="margin-top:6px">Gravação real de caminhar (act_91_2). No trabalho, o espectrograma soma as 5 primeiras componentes principais dos 270 fluxos; aqui, só a 1ª.</p></div>
+    </div>
+  </section>
+
+  <nav class="controles">
+    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+    <button class="btn" data-passo="1">1 · Espectrograma</button>
+    <button class="btn" data-passo="2">2 · Perfil Doppler</button>
+    <button class="btn" data-passo="3">3 · Envelope</button>
+    <button class="btn" data-passo="4">4 · Medidas resumo</button>
+    <button class="btn" data-passo="5">5 · Total</button>
+    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+  </nav>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script src="assets/dados/stft_andar.js"></script>
+<script>
+(function () {
+  'use strict';
+  const D = window.STFT_ANDAR, AMARELO = '#FCBC00', PRETO = '#0A0A0A';
+  const bruto = Uint8Array.from(atob(D.espectro_b64), c => c.charCodeAt(0));
+  const NT = D.nt, NF = D.nf;
+  const val = (k, j) => bruto[k * NF + j];                         // 0 a 255
+  const db = v => D.db_min + v / 255 * (D.db_max - D.db_min);
+  function cor(v) { const u = v / 255, a = [255, 255, 255], b = [252, 188, 0], c = [10, 10, 10]; const m = (p, q, s) => p.map((x, i) => Math.round(x + (q[i] - x) * s)); return u < .5 ? m(a, b, u / .5) : m(b, c, (u - .5) / .5); }
+  const imagem = document.createElement('canvas'); imagem.width = NT; imagem.height = NF;
+  (function () { const ctx = imagem.getContext('2d'), img = ctx.createImageData(NT, NF);
+    for (let k = 0; k < NT; k++) for (let j = 0; j < NF; j++) { const rgb = cor(val(k, j)), p = ((NF - 1 - j) * NT + k) * 4; img.data[p] = rgb[0]; img.data[p + 1] = rgb[1]; img.data[p + 2] = rgb[2]; img.data[p + 3] = 255; }
+    ctx.putImageData(img, 0, 0); })();
+  // perfil: média temporal da potência (linear) em cada frequência, em dB e centralizado; 40 faixas
+  const perfil = []; for (let j = 0; j < NF; j++) { let s = 0; for (let k = 0; k < NT; k++) s += Math.pow(10, db(val(k, j)) / 10); perfil.push(10 * Math.log10(s / NT + 1e-9)); }
+  const mp = perfil.reduce((a, b) => a + b, 0) / NF; perfil.forEach((v, j) => perfil[j] = v - mp);
+  const faixas = []; for (let b = 0; b < 40; b++) { const j0 = Math.floor(b * NF / 40), j1 = Math.floor((b + 1) * NF / 40); let s = 0; for (let j = j0; j < j1; j++) s += perfil[j]; faixas.push({ j0, j1, v: s / Math.max(1, j1 - j0) }); }
+  // envelope: soma em frequência em cada instante, em dB e centralizado; 16 segmentos
+  const env = []; for (let k = 0; k < NT; k++) { let s = 0; for (let j = 0; j < NF; j++) s += Math.pow(10, db(val(k, j)) / 10); env.push(10 * Math.log10(s + 1e-9)); }
+  const me = env.reduce((a, b) => a + b, 0) / NT; env.forEach((v, k) => env[k] = v - me);
+  const segs = []; for (let b = 0; b < 16; b++) { const k0 = Math.floor(b * NT / 16), k1 = Math.floor((b + 1) * NT / 16); let s = 0; for (let k = k0; k < k1; k++) s += env[k]; segs.push({ k0, k1, v: s / Math.max(1, k1 - k0) }); }
+
+  const TEXTO = {
+    1: '<h3>Espectrograma</h3><p>A STFT mostra a frequência Doppler ao longo dos 3 s. Caminhar produz energia forte em frequências negativas: o caminho se alonga.</p>',
+    2: '<h3>Perfil Doppler · 40</h3><p>Média do espectrograma no tempo, em dB e sem a média: <span class="marca">como a energia se distribui entre as velocidades</span>. A curva é dividida em 40 faixas, e cada faixa vira uma característica.</p>',
+    3: '<h3>Envelope temporal · 16</h3><p>Soma do espectrograma nas frequências, em cada instante: <span class="marca">quando há movimento</span>. A curva é dividida em 16 segmentos. Separa movimentos contínuos de transitórios.</p>',
+    4: '<h3>Medidas resumo · 16</h3><ul class="medidas"><li>relação sinal-ruído</li><li>energia total</li><li>centroide Doppler</li><li>largura Doppler</li><li>entropia espectral</li><li>energia acima de 30 Hz</li><li>assimetria Doppler</li><li>fração ativa</li><li>instante do pico</li><li>curtose do envelope</li><li>periodicidade</li><li>período</li><li>modos espaciais 1, 2 e 3</li><li>posto efetivo</li></ul>',
+    5: '<h3>Total por gravação</h3><div class="soma">40 + 16 + 16 = 72</div><p>As 72 características da razão de CSI formam a matriz <b>1.782 × 72</b> do agrupamento. Amplitude e fase sanitizada geram outras 72 cada (216 no total), usadas na comparação.</p>',
+  };
+  let C;
+  function preparar() { C = Palco.canvas(document.getElementById('mapa')); desenhar(); }
+  Palco.aoRedimensionar(preparar);
+  let passo = 1;
+  function desenhar() {
+    if (!C) return;
+    const { ctx, w, h } = C;
+    ctx.clearRect(0, 0, w, h);
+    const E = { l: 44, t: 18, w: 470, h: 250 };          // espectrograma
+    const Pf = { l: E.l + E.w + 18, t: E.t, w: 150, h: E.h };   // perfil (vertical)
+    const Ev = { l: E.l, t: E.t + E.h + 22, w: E.w, h: 82 };     // envelope
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(imagem, E.l, E.t, E.w, E.h);
+    ctx.strokeStyle = 'rgba(10,10,10,.4)'; ctx.lineWidth = 1; ctx.strokeRect(E.l, E.t, E.w, E.h);
+    const yF = f => E.t + E.h * (1 - (f - D.f[0]) / (D.f[NF - 1] - D.f[0]));
+    ctx.fillStyle = 'rgba(10,10,10,.6)'; ctx.font = '400 11px Inter'; ctx.textAlign = 'right';
+    [-100, -50, 0, 50, 100].forEach(f => ctx.fillText((f > 0 ? '+' : f < 0 ? '−' : '') + Math.abs(f), E.l - 6, yF(Math.max(D.f[0], Math.min(D.f[NF - 1], f))) + 4));
+    ctx.save(); ctx.translate(12, E.t + E.h / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText('Hz', 0, 0); ctx.restore();
+    ctx.textAlign = 'center'; [0, 1, 2, 3].forEach(s => ctx.fillText(s + ' s', E.l + s / 3 * E.w, E.t + E.h + 14));
+    if (passo >= 2) {   // perfil Doppler
+      const X = v => Pf.l + Pf.w * (0.5 + v / 36);
+      ctx.strokeStyle = 'rgba(10,10,10,.2)'; ctx.beginPath(); ctx.moveTo(X(0), Pf.t); ctx.lineTo(X(0), Pf.t + Pf.h); ctx.stroke();
+      faixas.forEach((b, i) => {
+        const y0 = yF(D.f[b.j0]), y1 = yF(D.f[Math.min(NF - 1, b.j1 - 1)]);
+        ctx.fillStyle = passo === 2 ? AMARELO : 'rgba(252,188,0,.55)'; ctx.strokeStyle = PRETO; ctx.lineWidth = .8;
+        const xa = Math.min(X(0), X(b.v)), xb = Math.max(X(0), X(b.v));
+        ctx.fillRect(xa, y1, xb - xa, Math.max(1.5, y0 - y1 - 1)); ctx.strokeRect(xa, y1, xb - xa, Math.max(1.5, y0 - y1 - 1));
+      });
+      ctx.fillStyle = PRETO; ctx.font = '600 12px Inter'; ctx.textAlign = 'center'; ctx.fillText('perfil Doppler (40)', Pf.l + Pf.w / 2, Pf.t + Pf.h + 14);
+    }
+    if (passo >= 3) {   // envelope temporal
+      const Y = v => Ev.t + Ev.h * (0.5 - v / 24);
+      ctx.strokeStyle = 'rgba(10,10,10,.2)'; ctx.beginPath(); ctx.moveTo(Ev.l, Y(0)); ctx.lineTo(Ev.l + Ev.w, Y(0)); ctx.stroke();
+      segs.forEach(s => {
+        const x0 = Ev.l + s.k0 / NT * Ev.w, x1 = Ev.l + s.k1 / NT * Ev.w;
+        ctx.fillStyle = passo === 3 ? AMARELO : 'rgba(252,188,0,.55)'; ctx.strokeStyle = PRETO; ctx.lineWidth = .8;
+        const ya = Math.min(Y(0), Y(s.v)), yb = Math.max(Y(0), Y(s.v));
+        ctx.fillRect(x0 + 1, ya, x1 - x0 - 2, yb - ya); ctx.strokeRect(x0 + 1, ya, x1 - x0 - 2, yb - ya);
+      });
+      ctx.fillStyle = PRETO; ctx.font = '600 12px Inter'; ctx.textAlign = 'left'; ctx.fillText('envelope temporal (16)', Ev.l + Ev.w + 18, Ev.t + Ev.h / 2 + 4);
+    }
+  }
+  Passos.registrar(5, n => { passo = n; document.getElementById('texto').innerHTML = TEXTO[n]; desenhar(); });
+  preparar();
+})();
+</script>
+</body>
+</html>

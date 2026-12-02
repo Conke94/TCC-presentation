@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>33 · Várias pessoas</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  .tres { display: flex; gap: 36px; height: 100%; }
+  .col { flex: 1; border-top: 5px solid var(--preto); padding-top: 12px; }
+  .col h3 { font: 600 14px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; margin: 0 0 12px; }
+  .grande2 { font: 500 58px/1 var(--serifa); }
+  .col p { font-size: 16.5px; }
+  .col .comp { font: 400 15px/1.4 var(--sans); color: var(--tinta-2); }
+  #barras { width: 320px; height: 226px; }
+  .fim { position: absolute; left: 0; right: 0; bottom: 0; border-left: 8px solid var(--amarelo); padding: 6px 0 6px 16px; font: 400 18px/1.4 var(--sans); }
+  [data-de] { opacity: 0; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Resultados</span><h2>Várias pessoas: a atividade mais forte domina</h2></header>
+
+  <section class="conteudo">
+    <div class="tres">
+      <div class="col" data-de="1"><h3>Agrupamento direto</h3>
+        <div class="grande2">≤ 0,143</div>
+        <p>ARI com as combinações de atividades nas 3.564 gravações com 2 a 5 pessoas.</p>
+        <p class="comp">Com uma pessoa: 0,428. Cerca de 45% das gravações têm duas pessoas fazendo a mesma atividade.</p></div>
+      <div class="col" data-de="2"><h3>Mascaramento</h3>
+        <svg id="barras" viewBox="0 0 320 226"></svg>
+        <p class="comp">Projetadas no modelo de uma pessoa, 1.887 gravações (53%) caíram no grupo de caminhar.</p></div>
+      <div class="col" data-de="3"><h3>Sondas supervisionadas</h3>
+        <p><b>Presença</b> de cada atividade: AUC de 0,71 (sem movimento) a 0,95 (caminhar); girar, pular e deitar acima de 0,84.</p>
+        <p><b>Quantas pessoas</b> (2 a 5): 34,6% com probabilidades iguais (acaso: 25%). <b>Quantas atividades</b>: 42,3% (classe mais comum: 37,0%).</p>
+        <p class="comp">A informação de presença existe; a de contagem, quase não.</p></div>
+    </div>
+    <div class="fim" data-de="4">Para várias pessoas, é preciso <b>separar</b> as contribuições ou <b>representar várias atividades</b> por gravação antes de agrupar.</div>
+  </section>
+
+  <nav class="controles">
+    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+    <button class="btn" data-passo="1">1 · Agrupamento direto</button>
+    <button class="btn" data-passo="2">2 · Mascaramento</button>
+    <button class="btn" data-passo="3">3 · Sondas</button>
+    <button class="btn" data-passo="4">4 · Consequência</button>
+    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+    <span class="nota" style="margin-left:auto">CP4 e fluxo aprimorado nas gravações com 2 a 5 pessoas</span>
+  </nav>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script src="assets/graficos.js"></script>
+<script>
+(function () {
+  'use strict';
+  const svg = document.getElementById('barras');
+  G.el(svg, 'text', { x: 0, y: 14, 'font-size': 13, fill: G.TINTA2 }, 'atribuídas ao grupo de caminhar');
+  const D = [['com alguém caminhando', 93, true], ['sem ninguém caminhando', 37, false]];
+  const base = 190, alt = 140;
+  G.el(svg, 'line', { x1: 0, x2: 320, y1: base, y2: base, stroke: G.PRETO, 'stroke-width': 1.4 });
+  const barras = D.map(([rot, v, d], i) => {
+    const x = 30 + i * 150, h = alt * v / 100;
+    const r = G.el(svg, 'rect', { x, y: base, width: 100, height: 0, fill: d ? G.AMARELO : G.CINZA, stroke: G.PRETO, 'stroke-width': 1.2 });
+    const t = G.el(svg, 'text', { x: x + 50, y: base - h - 8, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, opacity: 0 }, v + '%');
+    const tl = G.el(svg, 'text', { x: x + 50, y: base + 17, 'text-anchor': 'middle', 'font-size': 12 });
+    const [l1, l2] = rot.split(' caminhando'); G.el(tl, 'tspan', { x: x + 50, dy: 0 }, l1); G.el(tl, 'tspan', { x: x + 50, dy: 14 }, 'caminhando');
+    return { r, t, h };
+  });
+  let feito = false;
+  Passos.registrar(4, n => {
+    G.marcarPassos(n);
+    if (n >= 2 && !feito) { feito = true; G.anima(800, u => barras.forEach(b => { b.r.setAttribute('y', base - b.h * u); b.r.setAttribute('height', b.h * u); b.t.setAttribute('opacity', u > .8 ? 1 : 0); })); }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modelo de slide</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  /* estilos só deste slide */
+  .caixa { border: 1.5px solid var(--preto); height: 300px; display: flex; align-items: center; justify-content: center; font: 500 30px var(--serifa); }
+</style>
+</head>
+<body>
+<!--
+  COMO USAR ESTE MODELO
+  1. Copie este arquivo com um nome novo (por exemplo, slide16.html).
+  2. Acrescente o nome em assets/ordem.js, na posição desejada.
+  3. Troque a seção, o título e o conteúdo. Apague os passos se o slide não tiver animação.
+-->
+<main class="palco">
+  <header class="cab"><span class="secao">Fundamentos</span><h2>Título do slide</h2></header>
+
+  <section class="conteudo">
+    <div class="colunas">
+      <div class="texto" style="width:420px; flex:none">
+        <p>Texto principal do slide, com um <span class="marca">trecho destacado</span>.</p>
+        <ul class="lista"><li>Item de lista</li><li>Outro item</li></ul>
+        <p class="nota">Fonte ou observação.</p>
+      </div>
+      <div style="flex:1"><div class="caixa" id="caixa">Passo 1</div></div>
+    </div>
+  </section>
+
+  <nav class="controles">
+    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+    <button class="btn" data-passo="1">1 · Primeiro passo</button>
+    <button class="btn" data-passo="2">2 · Segundo passo</button>
+    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+  </nav>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script>
+  // Cada clique num passo (ou as setas ↓ e ↑) chama esta função com o número do passo.
+  Passos.registrar(2, n => {
+    document.getElementById('caixa').textContent = 'Passo ' + n;
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>27 · Medidas internas × atividades</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  #linhas { width: 660px; height: 400px; }
+  .dir { flex: 1; }
+  .msg { font: 500 23px/1.25 var(--serifa); margin: 0 0 14px; }
+  .dir p { font-size: 17px; }
+  .tab { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font: 400 15px var(--sans); }
+  .tab td { border-bottom: 1px solid var(--linha); padding: 5px 4px; }
+  .tab td:last-child { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  [data-de] { opacity: 0; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Resultados</span><h2>As medidas internas preferem poucos grupos</h2></header>
+
+  <section class="conteudo">
+    <div class="colunas" style="gap:36px">
+      <div><div class="rotulo" style="margin-bottom:6px">Agrupamento hierárquico de Ward, 1.782 gravações</div><svg id="linhas" viewBox="0 0 660 400"></svg></div>
+      <div class="dir">
+        <div class="msg" id="msg"></div>
+        <div data-de="3">
+          <p>Correlação de Spearman com o ARI, na grade de 162 configurações:</p>
+          <table class="tab"><tr><td>silhueta</td><td>−0,64</td></tr><tr><td>Davies-Bouldin (invertido)</td><td>−0,64</td></tr><tr><td>Calinski-Harabasz</td><td>−0,02</td></tr></table>
+          <p class="nota">Caso extremo: ligação média com 3 grupos teve silhueta 0,42 e ARI ≈ 0, com 1.779 das 1.782 gravações num só grupo.</p>
+        </div>
+        <div data-de="4">
+          <p>Silhueta usando as <b>9 atividades</b> como grupos: <b>0,036</b>. Usando <b>3 regimes</b> de movimento: <b>0,179</b>.</p>
+          <p class="nota">Regimes: pouco movimento, movimento amplo e transição de postura.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="controles">
+    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+    <button class="btn" data-passo="1">1 · Silhueta</button>
+    <button class="btn" data-passo="2">2 · ARI</button>
+    <button class="btn" data-passo="3">3 · Correlação</button>
+    <button class="btn" data-passo="4">4 · Por quê</button>
+    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+    <span class="nota" style="margin-left:auto">Dados reais do CP3 e do CP5</span>
+  </nav>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script src="assets/dados/resultados.js"></script>
+<script src="assets/graficos.js"></script>
+<script>
+(function () {
+  'use strict';
+  const S = window.RESULTADOS.silhueta, svg = document.getElementById('linhas');
+  const X = k => 60 + (k - 2) / 13 * 560, Y = v => 350 - v / 0.4 * 320;
+  [0, 0.1, 0.2, 0.3, 0.4].forEach(v => {
+    G.el(svg, 'line', { x1: 60, x2: 620, y1: Y(v), y2: Y(v), stroke: G.LINHA });
+    G.el(svg, 'text', { x: 50, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: G.TINTA2 }, G.fmt(v, 1));
+  });
+  S.k.forEach(k => G.el(svg, 'text', { x: X(k), y: 372, 'text-anchor': 'middle', 'font-size': 12, fill: G.TINTA2 }, k));
+  G.el(svg, 'text', { x: 340, y: 394, 'text-anchor': 'middle', 'font-size': 13, fill: G.TINTA2 }, 'número de grupos (k)');
+  G.el(svg, 'line', { x1: X(9), x2: X(9), y1: 20, y2: 350, stroke: G.PRETO, 'stroke-dasharray': '4 4' });
+  G.el(svg, 'text', { x: X(9) + 6, y: 30, 'font-size': 12, fill: G.TINTA2 }, '9 atividades');
+  const gS = G.el(svg, 'g', {}), gA = G.el(svg, 'g', { opacity: 0 });
+  G.el(gS, 'polyline', { points: S.k.map((k, i) => X(k) + ',' + Y(S.sil_ward[i])).join(' '), fill: 'none', stroke: G.PRETO, 'stroke-width': 2.4 });
+  S.k.forEach((k, i) => G.el(gS, 'circle', { cx: X(k), cy: Y(S.sil_ward[i]), r: 4, fill: '#fff', stroke: G.PRETO, 'stroke-width': 1.5 }));
+  G.el(gS, 'circle', { cx: X(2), cy: Y(S.sil_ward[0]), r: 8, fill: 'none', stroke: G.PRETO, 'stroke-width': 2 });
+  G.el(gS, 'line', { x1: X(2) + 4, y1: Y(S.sil_ward[0]) - 8, x2: X(2) + 22, y2: Y(0.385) + 4, stroke: G.PRETO, 'stroke-width': 1 });
+  G.el(gS, 'text', { x: X(2) + 24, y: Y(0.385) + 2, 'font-size': 14, 'font-weight': 600 }, 'silhueta máx.: ' + G.fmt(S.sil_ward[0], 3) + ' (k = 2)');
+  G.el(gA, 'polyline', { points: S.k.map((k, i) => X(k) + ',' + Y(S.ari_ward[i])).join(' '), fill: 'none', stroke: G.AMARELO, 'stroke-width': 4 });
+  S.k.forEach((k, i) => G.el(gA, 'circle', { cx: X(k), cy: Y(S.ari_ward[i]), r: 4, fill: G.AMARELO, stroke: G.PRETO, 'stroke-width': 1.2 }));
+  const i6 = S.k.indexOf(6);
+  G.el(gA, 'text', { x: X(6), y: Y(S.ari_ward[i6]) - 14, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 600 }, 'ARI ' + G.fmt(S.ari_ward[i6], 3) + ' (k = 6)');
+  G.el(gA, 'text', { x: X(15) - 4, y: Y(S.ari_ward[13]) + 22, 'text-anchor': 'end', 'font-size': 13 }, 'ARI');
+  G.el(gS, 'text', { x: X(15) - 4, y: Y(S.sil_ward[13]) - 10, 'text-anchor': 'end', 'font-size': 13 }, 'silhueta');
+  const MSG = {
+    1: 'A silhueta é máxima com 2 grupos e cai com mais grupos.',
+    2: 'O ARI com as atividades cresce até cerca de 6 grupos e estabiliza perto de 0,33.',
+    3: 'Escolher pela silhueta levaria às partições <span class="marca">menos</span> parecidas com as atividades.',
+    4: 'As atividades se sobrepõem; o que a geometria mostra são <b>regimes gerais de movimento</b>.',
+  };
+  Passos.registrar(4, n => { gA.setAttribute('opacity', n >= 2 ? 1 : 0); document.getElementById('msg').innerHTML = MSG[n]; G.marcarPassos(n); });
+})();
+</script>
+</body>
+</html>

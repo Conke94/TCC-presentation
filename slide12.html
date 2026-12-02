@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12 · STFT e espectrograma</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  .texto { width: 300px; flex: none; }
+  .texto p { font-size: 18px; }
+  .dir { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+  #sinal { width: 734px; height: 128px; }
+  .baixo { display: flex; gap: 14px; }
+  #janela { width: 170px; height: 262px; }
+  #espec { width: 548px; height: 262px; }
+  .params { font: 400 14px/1.5 var(--sans); color: var(--tinta-2); border-top: 1px solid var(--linha); padding-top: 10px; margin-top: 6px; }
+  .params b { color: var(--preto); font-weight: 600; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Fundamentos</span><h2>STFT e espectrograma</h2></header>
+
+  <section class="conteudo">
+    <div class="colunas" style="gap:48px">
+      <div class="texto">
+        <div id="explica"></div>
+        <div class="params">
+          <b>Janela:</b> 0,256 s (64 amostras a 250 Hz)<br>
+          <b>Passo:</b> 0,016 s<br>
+          <b>Pontos da transformada:</b> 128
+        </div>
+        <p class="nota" style="margin-top:12px">Gravação real de “andar” (sessão 91), após o pré-processamento: primeira componente principal dos 270 fluxos.</p>
+      </div>
+      <div class="dir">
+        <div class="fig"><canvas id="sinal"></canvas></div>
+        <div class="baixo">
+          <div class="fig"><canvas id="janela"></canvas></div>
+          <div class="fig"><canvas id="espec"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="controles">
+    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+    <button class="btn" data-passo="1">1 · Sinal no tempo</button>
+    <button class="btn" data-passo="2">2 · Uma janela</button>
+    <button class="btn" data-passo="3">3 · Deslizar a janela</button>
+    <button class="btn" data-passo="4">4 · Espectrograma</button>
+    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+  </nav>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script src="assets/dados/stft_andar.js"></script>
+<script>
+(function () {
+  'use strict';
+  const D = window.STFT_ANDAR, AMARELO = '#FCBC00', PRETO = '#0A0A0A';
+  const TEXTOS = {
+    1: '<p>Durante uma atividade, a velocidade do movimento muda. A transformada de Fourier da gravação inteira mostra quais frequências existem, mas <b>não quando</b> cada uma aparece.</p>',
+    2: '<p>A STFT calcula o espectro em uma <span class="marca">janela curta</span> do sinal. O espectro mostra as frequências Doppler naquele instante.</p>',
+    3: '<p>A janela avança 0,016 s por vez, e <b>cada espectro vira uma coluna</b>.</p>',
+    4: '<p>Empilhando as colunas, obtém-se o <span class="marca">espectrograma</span>: a frequência Doppler ao longo do tempo. Aqui o caminho aumenta, e as frequências ficam negativas.</p>',
+  };
+  // espectrograma (coluna = instante, cada uma com nf valores de 0 a 255)
+  const bruto = Uint8Array.from(atob(D.espectro_b64), c => c.charCodeAt(0));
+  const NT = D.nt, NF = D.nf;
+  const col = k => bruto.subarray(k * NF, (k + 1) * NF);
+  function cor(v) {   // branco → amarelo → preto
+    const u = v / 255, a = [255, 255, 255], b = [252, 188, 0], c = [10, 10, 10];
+    const m = (p, q, s) => p.map((x, i) => Math.round(x + (q[i] - x) * s));
+    return u < .5 ? m(a, b, u / .5) : m(b, c, (u - .5) / .5);
+  }
+  const imagem = document.createElement('canvas'); imagem.width = NT; imagem.height = NF;
+  (function () {
+    const ctx = imagem.getContext('2d'), img = ctx.createImageData(NT, NF);
+    for (let k = 0; k < NT; k++) { const cc = col(k); for (let j = 0; j < NF; j++) { const rgb = cor(cc[j]), p = ((NF - 1 - j) * NT + k) * 4; img.data[p] = rgb[0]; img.data[p + 1] = rgb[1]; img.data[p + 2] = rgb[2]; img.data[p + 3] = 255; } }
+    ctx.putImageData(img, 0, 0);
+  })();
+
+  let C1, C2, C3;
+  function preparar() { C1 = Palco.canvas(document.getElementById('sinal')); C2 = Palco.canvas(document.getElementById('janela')); C3 = Palco.canvas(document.getElementById('espec')); }
+  Palco.aoRedimensionar(preparar); preparar();
+
+  const T = D.re.length / D.fs;                       // 3 s
+  let passo = 1, k = 0, kMax = 0, ult = performance.now(), acum = 0;
+  const K_JANELA = D.t.findIndex(tt => tt >= 1.30);   // janela de exemplo no passo 2
+
+  function sinal() {
+    const { ctx, w, h } = C1, m = { l: 12, r: 12, t: 22, b: 18 }, pw = w - m.l - m.r, ph = h - m.t - m.b;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(10,10,10,.6)'; ctx.font = '400 12px Inter'; ctx.textAlign = 'left'; ctx.fillText('sinal no tempo (0 a 3 s)', m.l, 15);
+    const x = tt => m.l + tt / T * pw, y = v => m.t + ph / 2 - v * ph / 2;
+    if (passo === 2 || passo === 3) {
+      const tc = D.t[passo === 2 ? K_JANELA : k];
+      ctx.fillStyle = 'rgba(252,188,0,.45)'; ctx.fillRect(x(tc - D.janela_s / 2), m.t - 4, x(D.janela_s) - x(0), ph + 8);
+      ctx.strokeStyle = PRETO; ctx.lineWidth = 1.5; ctx.strokeRect(x(tc - D.janela_s / 2), m.t - 4, x(D.janela_s) - x(0), ph + 8);
+    }
+    [['im', 'rgba(10,10,10,.35)', 1], ['re', PRETO, 1.4]].forEach(([c, s, l]) => {
+      ctx.strokeStyle = s; ctx.lineWidth = l; ctx.beginPath();
+      D[c].forEach((v, i) => { const xx = x(i / D.fs), yy = y(v); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); });
+      ctx.stroke();
+    });
+  }
+  const yF = (f, m, ph) => m.t + (1 - (f + 100) / 200) * ph;
+  function janela() {
+    const { ctx, w, h } = C2, m = { l: 40, r: 10, t: 34, b: 24 }, pw = w - m.l - m.r, ph = h - m.t - m.b;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(10,10,10,.6)'; ctx.font = '400 12px Inter'; ctx.textAlign = 'left'; ctx.fillText('espectro da janela', 8, 15);
+    ctx.textAlign = 'right';
+    [-100, -50, 0, 50, 100].forEach(f => ctx.fillText((f > 0 ? '+' : f < 0 ? '−' : '') + Math.abs(f), m.l - 6, yF(f, m, ph) + 4));
+    ctx.save(); ctx.translate(12, m.t + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText('Hz', 0, 0); ctx.restore();
+    ctx.strokeStyle = 'rgba(10,10,10,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(m.l, m.t); ctx.lineTo(m.l, m.t + ph); ctx.stroke();
+    if (passo < 2) return;
+    const cc = col(passo === 2 ? K_JANELA : k);
+    ctx.fillStyle = AMARELO; ctx.strokeStyle = PRETO; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(m.l, yF(D.f[0], m, ph));
+    for (let j = 0; j < NF; j++) ctx.lineTo(m.l + pw * cc[j] / 255, yF(D.f[j], m, ph));
+    ctx.lineTo(m.l, yF(D.f[NF - 1], m, ph)); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(10,10,10,.6)'; ctx.textAlign = 'right'; ctx.fillText('potência →', m.l + pw, h - 7);
+  }
+  function espectrograma() {
+    const { ctx, w, h } = C3, m = { l: 12, r: 40, t: 34, b: 24 }, pw = w - m.l - m.r, ph = h - m.t - m.b;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(10,10,10,.6)'; ctx.font = '400 12px Inter'; ctx.textAlign = 'left'; ctx.fillText('espectrograma', m.l, 15);
+    ctx.textAlign = 'left';
+    [-100, -50, 0, 50, 100].forEach(f => ctx.fillText((f > 0 ? '+' : f < 0 ? '−' : '') + Math.abs(f), m.l + pw + 6, yF(f, m, ph) + 4));
+    const t0 = D.t[0] - D.passo_s / 2, x = tt => m.l + tt / T * pw;
+    ctx.strokeStyle = 'rgba(10,10,10,.25)'; ctx.strokeRect(m.l, m.t, pw, ph);
+    const n = passo === 4 ? NT : passo === 3 ? k + 1 : 0;
+    if (n > 0) {
+      ctx.imageSmoothingEnabled = true;
+      const x0 = x(t0), larg = x(t0 + n * D.passo_s) - x0;
+      ctx.drawImage(imagem, 0, 0, n, NF, x0, m.t, larg, ph);
+    }
+    ctx.fillStyle = 'rgba(10,10,10,.6)'; ctx.textAlign = 'center';
+    [0, 1, 2, 3].forEach(s => ctx.fillText(s + ' s', x(s), h - 7));
+    ctx.strokeStyle = 'rgba(10,10,10,.35)'; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(m.l, yF(0, m, ph)); ctx.lineTo(m.l + pw, yF(0, m, ph)); ctx.stroke(); ctx.setLineDash([]);
+  }
+  function quadro() {
+    const agora = performance.now(), dt = (agora - ult) / 1000; ult = agora;
+    if (passo === 3 && k < NT - 1) { acum += dt * 32; while (acum >= 1 && k < NT - 1) { k++; acum -= 1; } }
+    sinal(); janela(); espectrograma();
+    requestAnimationFrame(quadro);
+  }
+  Passos.registrar(4, n => {
+    passo = n; document.getElementById('explica').innerHTML = TEXTOS[n];
+    if (n === 3) { k = 0; acum = 0; }
+    if (n === 4) k = NT - 1;
+  });
+  requestAnimationFrame(quadro);
+})();
+</script>
+</body>
+</html>

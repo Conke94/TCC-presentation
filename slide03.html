@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · O problema da rotulagem</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  .layout-vertical {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+  }
+  .linha-topo {
+    width: 100%;
+  }
+  .linha-topo p {
+    font-size: 19px;
+  }
+  #fluxo {
+    width: 680px;
+    height: 310px;
+    flex: none;
+  }
+  #fluxo .el { transition: opacity .45s ease; }
+  #fluxo .oculto { opacity: 0; }
+  #fluxo .card-rot { transition: opacity .3s ease; }
+  .linha-base {
+    width: 100%;
+  }
+  .linha-base p {
+    font-size: 19px;
+  }
+  .linha-base .nota {
+    font-size: 15px;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Motivação</span><h2>O problema da rotulagem</h2></header>
+
+  <section class="conteudo">
+    <div class="layout-vertical">
+      <div class="linha-topo">
+        <p>A maioria dos trabalhos com CSI usa <b>aprendizado supervisionado</b>.</p>
+      </div>
+
+      <svg id="fluxo" viewBox="0 0 680 335" aria-label="Fluxo da rotulagem em duas salas"></svg>
+
+      <div class="linha-base">
+        <p>Rotular é caro, e o modelo aprende as particularidades da sala. Em outro ambiente, o desempenho cai e é preciso <span class="marca">coletar e rotular de novo</span>.</p>
+        <p class="nota">Yang et al. (2023); Zheng et al. (2019).</p>
+      </div>
+    </div>
+  </section>
+
+  <nav class="controles">
+    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+    <button class="btn" data-passo="1">1 · Coletar na sala A</button>
+    <button class="btn" data-passo="2">2 · Rotular à mão</button>
+    <button class="btn" data-passo="3">3 · Treinar</button>
+    <button class="btn" data-passo="4">4 · Mudar de sala</button>
+    <button class="btn" data-passo="5">5 · Rotular de novo</button>
+    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+  </nav>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script>
+(function () {
+  'use strict';
+  const svg = document.getElementById('fluxo');
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, at, pai) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); (pai || svg).appendChild(e); return e; };
+  const txt = (x, y, s, at, pai) => { const e = el('text', Object.assign({ x, y }, at), pai); e.textContent = s; return e; };
+  const ROTULOS = ['andar', 'sentar', 'pular', 'girar', 'acenar', 'deitar'];
+
+  // seta com ponta
+  const defs = el('defs', {});
+  const mk = el('marker', { id: 'ponta', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 8, markerHeight: 8, orient: 'auto-start-reverse' }, defs);
+  el('path', { d: 'M0 0 L10 5 L0 10 z', fill: '#0A0A0A' }, mk);
+
+  function sala(x, nome, variante) {
+    const g = el('g', { class: 'el' });
+    el('rect', { x, y: 8, width: 290, height: 150, fill: 'none', stroke: '#0A0A0A', 'stroke-width': 1.8 }, g);
+    txt(x + 12, 30, nome, { 'font-size': 15, 'font-weight': 600 }, g);
+    // móveis diferentes em cada sala
+    const moveis = variante === 'A'
+      ? [[x + 40, 44, 70, 26], [x + 190, 112, 70, 32]]
+      : [[x + 150, 40, 110, 24], [x + 70, 110, 50, 36], [x + 160, 118, 40, 28]];
+    moveis.forEach(m => el('rect', { x: m[0], y: m[1], width: m[2], height: m[3], fill: 'rgba(10,10,10,.07)', stroke: 'rgba(10,10,10,.5)', 'stroke-width': 1.2 }, g));
+    // Tx e Rx
+    [[x + 26, 88, 'Tx'], [x + 264, 88, 'Rx']].forEach(a => {
+      el('path', { d: `M${a[0] - 7} ${a[1] - 12} h14 l-7 10 z`, fill: '#0A0A0A' }, g);
+      el('rect', { x: a[0] - 1.2, y: a[1] - 6, width: 2.4, height: 12, fill: '#0A0A0A' }, g);
+      txt(a[0], a[1] + 20, a[2], { 'font-size': 12, 'font-weight': 600, 'text-anchor': 'middle' }, g);
+    });
+    el('line', { x1: x + 26, y1: 88, x2: x + 264, y2: 88, stroke: 'rgba(10,10,10,.35)', 'stroke-dasharray': '5 5' }, g);
+    return g;
+  }
+
+  function cartoes(x, y) {
+    const g = el('g', { class: 'el oculto' });
+    const rot = [];
+    for (let k = 0; k < 6; k++) {
+      const cx = x + k * 48;
+      el('rect', { x: cx, y, width: 42, height: 34, fill: '#FFFFFF', stroke: '#0A0A0A', 'stroke-width': 1.4 }, g);
+      // mini "sinal" dentro do cartão
+      let d = `M${cx + 5} ${y + 13}`;
+      for (let i = 1; i <= 8; i++) d += ` L${cx + 5 + i * 4} ${y + 13 + Math.sin(i * (1.3 + k * 0.4)) * 5}`;
+      el('path', { d, fill: 'none', stroke: 'rgba(10,10,10,.45)', 'stroke-width': 1.2 }, g);
+      const q = txt(cx + 21, y + 30, '?', { 'font-size': 11, 'text-anchor': 'middle', fill: 'rgba(10,10,10,.5)' }, g);
+      const fundo = el('rect', { x: cx, y: y + 22, width: 42, height: 12, fill: '#FCBC00', class: 'card-rot', opacity: 0 }, g);
+      const r = txt(cx + 21, y + 31.5, ROTULOS[k], { 'font-size': 9.5, 'font-weight': 600, 'text-anchor': 'middle', class: 'card-rot', opacity: 0 }, g);
+      rot.push({ q, fundo, r });
+    }
+    return { g, rot };
+  }
+
+  const salaA = sala(0, 'Sala A', 'A');
+  const salaB = sala(380, 'Sala B', 'B');
+  salaB.classList.add('oculto');
+  const cA = cartoes(4, 170), cB = cartoes(384, 170);
+
+  const modelo = el('g', { class: 'el oculto' });
+  el('rect', { x: 250, y: 242, width: 180, height: 54, fill: '#FFFFFF', stroke: '#0A0A0A', 'stroke-width': 2 }, modelo);
+  txt(340, 265, 'Modelo', { 'font-size': 15, 'font-weight': 600, 'text-anchor': 'middle' }, modelo);
+  txt(340, 284, 'supervisionado', { 'font-size': 13, 'text-anchor': 'middle', fill: 'rgba(10,10,10,.65)' }, modelo);
+  el('path', { d: 'M150 210 C150 244 200 269 248 269', fill: 'none', stroke: '#0A0A0A', 'stroke-width': 1.8, 'marker-end': 'url(#ponta)' }, modelo);
+
+  const ok = el('g', { class: 'el oculto' });
+  txt(150, 264, '✓ funciona na sala A', { 'font-size': 14, 'font-weight': 600, 'text-anchor': 'end' }, ok);
+
+  const falha = el('g', { class: 'el oculto' });
+  el('path', { d: 'M432 269 C490 269 530 244 530 214', fill: 'none', stroke: '#0A0A0A', 'stroke-width': 1.8, 'marker-end': 'url(#ponta)', 'stroke-dasharray': '6 5' }, falha);
+  txt(548, 264, '✗ desempenho cai', { 'font-size': 14, 'font-weight': 600 }, falha);
+  txt(548, 282, 'na sala B', { 'font-size': 14, 'font-weight': 600 }, falha);
+
+  let timers = [];
+  function rotular(c, liga, anima) {
+    c.rot.forEach((o, k) => {
+      const f = () => { o.q.setAttribute('opacity', liga ? 0 : 1); o.fundo.setAttribute('opacity', liga ? 1 : 0); o.r.setAttribute('opacity', liga ? 1 : 0); };
+      if (anima && liga) timers.push(setTimeout(f, 180 * k)); else f();
+    });
+  }
+  const mostra = (g, s) => g.classList.toggle('oculto', !s);
+
+  Passos.registrar(5, (n, antes) => {
+    timers.forEach(clearTimeout); timers = [];
+    const anima = n === antes + 1;
+    mostra(cA.g, n >= 1);
+    rotular(cA, n >= 2, anima && n === 2);
+    mostra(modelo, n >= 3); mostra(ok, n >= 3);
+    mostra(salaB, n >= 4); mostra(cB.g, n >= 4); mostra(falha, n >= 4);
+    rotular(cB, n >= 5, anima && n === 5);
+  });
+})();
+</script>
+</body>
+</html>

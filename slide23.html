@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>23 · Fluxo de agrupamento e avaliação</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  .fluxo { margin-bottom: 18px; }
+  .fluxo .nome { font: 600 13px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+  .fluxo .nome::before { content: ""; width: 12px; height: 12px; background: var(--amarelo); }
+  .linha { display: flex; gap: 8px; align-items: stretch; }
+  .bloco { border: 1.5px solid var(--preto); padding: 8px 10px; font: 400 14px/1.3 var(--sans); background: #fff; flex: 1; }
+  .bloco b { display: block; font: 600 15px/1.2 var(--sans); margin-bottom: 3px; }
+  .bloco.muda { background: var(--amarelo); }
+  .s { align-self: center; color: var(--tinta-2); font: 500 18px var(--sans); }
+  .aval { display: flex; gap: 28px; }
+  .aval div { flex: 1; border-top: 1.5px solid var(--preto); padding-top: 8px; font: 400 15px/1.4 var(--sans); }
+  .aval h3 { font: 600 13px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; margin: 0 0 6px; }
+  .cuidado { margin-top: 14px; border-left: 6px solid var(--amarelo); padding: 4px 0 4px 14px; font: 400 16px/1.4 var(--sans); }
+  [data-de] { opacity: 0; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Materiais e métodos</span><h2>Fluxos de agrupamento e como foram avaliados</h2></header>
+
+  <section class="conteudo">
+    <div class="fluxo" data-de="1">
+      <div class="nome">Fluxo inicial (referência)</div>
+      <div class="linha">
+        <div class="bloco"><b>72 características</b>razão de CSI, 1.782 gravações</div><span class="s">→</span>
+        <div class="bloco"><b>Padronização global</b>média e desvio de todas as gravações</div><span class="s">→</span>
+        <div class="bloco"><b>PCA</b>90% da variância (12 componentes)</div><span class="s">→</span>
+        <div class="bloco"><b>GMM, k = 9</b>covariância completa</div><span class="s">→</span>
+        <div class="bloco"><b>20 sementes</b>resultado = média</div>
+      </div>
+    </div>
+    <div class="fluxo" data-de="2">
+      <div class="nome">Fluxo final (melhorias)</div>
+      <div class="linha">
+        <div class="bloco"><b>72 características</b>as mesmas</div><span class="s">→</span>
+        <div class="bloco muda"><b>Padronização por sessão</b>média e desvio de cada sessão, sem rótulos</div><span class="s">→</span>
+        <div class="bloco muda"><b>UMAP</b>30 vizinhos, 10 componentes</div><span class="s">→</span>
+        <div class="bloco"><b>GMM, k = 9</b>20 sementes</div><span class="s">→</span>
+        <div class="bloco muda"><b>Consenso</b>coassociação + hierárquico (ligação média)</div>
+      </div>
+    </div>
+    <div class="aval" data-de="3">
+      <div><h3>Externas</h3>ARI e NMI contra as atividades anotadas (os rótulos só medem)</div>
+      <div><h3>Internas</h3>silhueta, Davies-Bouldin e Calinski-Harabasz</div>
+      <div><h3>Estabilidade</h3>20 sementes; subamostras de 80% das gravações</div>
+      <div><h3>Generalização</h3>sala, sessão ou voluntário fora do ajuste</div>
+      <div><h3>Sondas</h3>LDA com validação agrupada por sessão: há informação?</div>
+    </div>
+    <div class="cuidado" data-de="4">Os algoritmos não usam rótulos, mas a <b>escolha do fluxo final</b> usou o ARI. Para medir esse otimismo, as melhorias foram testadas com <b>salas e sessões fora do ajuste</b>.</div>
+  </section>
+
+  <nav class="controles">
+    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+    <button class="btn" data-passo="1">1 · Fluxo inicial</button>
+    <button class="btn" data-passo="2">2 · Fluxo final</button>
+    <button class="btn" data-passo="3">3 · Avaliação</button>
+    <button class="btn" data-passo="4">4 · Cuidado</button>
+    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+  </nav>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script src="assets/graficos.js"></script>
+<script>
+  Passos.registrar(4, n => G.marcarPassos(n));
+</script>
+</body>
+</html>

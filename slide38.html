@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>38 · Apêndice: variações avaliadas</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  table { width: 100%; border-collapse: collapse; font: 400 12.5px/1.2 var(--sans); }
+  th { text-align: left; font: 600 12px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--tinta-2); padding: 0 6px 6px; border-bottom: 1.5px solid var(--preto); }
+  td { padding: 2.4px 6px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.obj { font-weight: 600; width: 220px; }
+  tr.ok td { background: var(--amarelo-claro); }
+  th.n { text-align: right; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Apêndice</span><h2>Todas as variações da etapa de melhorias</h2></header>
+
+  <section class="conteudo" style="top:146px; bottom:58px">
+    <table>
+      <tr><th>Objetivo</th><th>Variação</th><th class="n">ARI</th><th class="n">NMI</th></tr>
+      <tr><td class="obj">Referência</td><td>Fluxo inicial</td><td class="n">0,327 ± 0,021</td><td class="n">0,476</td></tr>
+      <tr><td class="obj" rowspan="2">Estabilizar a inicialização</td><td>Consenso das 20 execuções</td><td class="n">0,317</td><td class="n">0,477</td></tr>
+      <tr><td>Execução de maior verossimilhança</td><td class="n">0,312</td><td class="n">0,465</td></tr>
+      <tr class="ok"><td class="obj" rowspan="3">Reduzir o efeito de sessão e de sala</td><td>Padronização por sessão</td><td class="n">0,386 ± 0,023</td><td class="n">0,527</td></tr>
+      <tr><td>Padronização por sala</td><td class="n">0,346 ± 0,013</td><td class="n">0,484</td></tr>
+      <tr><td>Retirada das 17 direções que distinguem as sessões</td><td class="n">0,326 ± 0,016</td><td class="n">0,480</td></tr>
+      <tr><td class="obj" rowspan="2">Selecionar características</td><td>Uma por família (34 de 72)</td><td class="n">0,337 ± 0,020</td><td class="n">0,463</td></tr>
+      <tr><td>Retirada das que têm η² &lt; 0,2 (63 restantes)</td><td class="n">0,328 ± 0,015</td><td class="n">0,480</td></tr>
+      <tr><td class="obj" rowspan="7">Outra redução de dimensionalidade</td><td>Transformação por quantis e PCA</td><td class="n">0,276 ± 0,019</td><td class="n">0,421</td></tr>
+      <tr><td>PCA com núcleo gaussiano</td><td class="n">0,304 ± 0,013</td><td class="n">0,453</td></tr>
+      <tr><td>Isomap</td><td class="n">0,320 ± 0,011</td><td class="n">0,473</td></tr>
+      <tr><td>Incorporação espectral</td><td class="n">0,023 ± 0,004</td><td class="n">0,202</td></tr>
+      <tr class="ok"><td>UMAP</td><td class="n">0,376 ± 0,024</td><td class="n">0,522</td></tr>
+      <tr><td>UMAP com consenso</td><td class="n">0,402</td><td class="n">0,534</td></tr>
+      <tr><td>Autoencoder raso (5 execuções)</td><td class="n">0,358 ± 0,031</td><td class="n">0,495</td></tr>
+      <tr><td class="obj" rowspan="2">Outro algoritmo</td><td>Genie, limiar de Gini de 0,3</td><td class="n">0,294</td><td class="n">0,486</td></tr>
+      <tr><td>Genie, limiar de Gini de 0,5</td><td class="n">0,049</td><td class="n">0,249</td></tr>
+      <tr><td class="obj" rowspan="2">Mais informação de entrada</td><td>Razão de CSI e amplitude (144)</td><td class="n">0,346 ± 0,020</td><td class="n">0,488</td></tr>
+      <tr><td>Desvio entre as cinco janelas de 1 s</td><td class="n">0,350 ± 0,017</td><td class="n">0,478</td></tr>
+      <tr><td class="obj" rowspan="2">Combinações</td><td>Sessão, uma por família e UMAP</td><td class="n">0,404 ± 0,020</td><td class="n">0,550</td></tr>
+      <tr><td>Sessão, uma por família, UMAP e consenso</td><td class="n">0,394</td><td class="n">0,555</td></tr>
+      <tr><td class="obj" rowspan="2">Referências de comparação</td><td>GMM iniciada com 27 gravações rotuladas</td><td class="n">0,326 ± 0,024</td><td class="n">0,467</td></tr>
+      <tr><td>Agrupamento de cada sessão separadamente*</td><td class="n">0,448 ± 0,100</td><td class="n">–</td></tr>
+    </table>
+    <p class="nota" style="margin-top:6px">* ARI calculado dentro de cada sessão; o fluxo inicial, avaliado da mesma forma, obtém 0,382. Média e desvio de 20 inicializações quando há aleatoriedade (Tabela 9 do TCC).</p>
+  </section>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+</body>
+</html>

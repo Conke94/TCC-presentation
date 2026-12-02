@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>26 · Há estrutura? Qual representação?</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  .esq { width: 360px; flex: none; }
+  .fato { border-top: 1.5px solid var(--preto); padding: 8px 0 12px; }
+  .fato .v { font: 500 40px/1 var(--serifa); }
+  .fato .d { font: 400 15px/1.35 var(--sans); color: var(--tinta-2); margin-top: 6px; }
+  #graf { width: 700px; height: 330px; }
+  .decisao { margin-top: 10px; border-left: 6px solid var(--amarelo); padding: 4px 0 4px 14px; font: 400 16px/1.4 var(--sans); }
+  [data-de] { opacity: 0; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Resultados</span><h2>Há estrutura? Qual representação usar?</h2></header>
+
+  <section class="conteudo">
+    <div class="colunas" style="gap:40px">
+      <div class="esq" data-de="1">
+        <div class="rotulo" style="margin-bottom:8px">CP1 · 1.240 gravações com uma pessoa</div>
+        <div class="fato"><div class="v">64,4%</div><div class="d">acerto da sonda LDA nas 9 atividades<br>(acaso: 11,1%)</div></div>
+        <div class="fato"><div class="v">0,334</div><div class="d">ARI de uma GMM com 9 grupos, sem rótulos</div></div>
+        <div class="fato"><div class="v">≤ 0,03</div><div class="d">ARI dos grupos com sala, sessão e posição</div></div>
+      </div>
+      <div style="flex:1">
+        <div data-de="2"><div class="rotulo" style="margin-bottom:6px" id="titg">CP3 · 1.782 gravações, cinco representações</div>
+        <svg id="graf" viewBox="0 0 700 330"></svg></div>
+        <div class="decisao" data-de="4">Escolha: <b>razão de CSI</b>. A vantagem sobre o perfil e envelope Doppler é pequena (menor que a variação entre sementes), mas ela usa metade das características da combinação amplitude + fase, <b>mantém o sentido do Doppler</b> e tem SNR 4,6 dB maior que a fase sanitizada.</div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="controles">
+    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+    <button class="btn" data-passo="1">1 · CP1: há estrutura</button>
+    <button class="btn" data-passo="2">2 · Sonda LDA</button>
+    <button class="btn" data-passo="3">3 · ARI</button>
+    <button class="btn" data-passo="4">4 · Escolha</button>
+    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+    <span class="nota" style="margin-left:auto">Tabela 6 do TCC; ARI e NMI com k = 9, uma inicialização</span>
+  </nav>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script src="assets/graficos.js"></script>
+<script>
+(function () {
+  'use strict';
+  const svg = document.getElementById('graf');
+  const REP = ['Amplitude', 'Fase sanitizada', 'Amplitude + fase', 'Perfil e envelope Doppler', 'Razão de CSI'];
+  const LDA = [54.5, 54.0, 57.1, 59.9, 60.2], ARI = [0.268, 0.280, 0.304, 0.325, 0.338];
+  const gL = G.el(svg, 'g', {}), gA = G.el(svg, 'g', {});
+  const BL = G.barrasH(gL, REP.map((r, i) => ({ rotulo: r, valor: LDA[i], destaque: i === 4, texto: G.fmt(LDA[i], 1) + '%' })), { x0: 230, y0: 30, larg: 400, alt: 36, esp: 18, min: 0, max: 70, casas: 1 });
+  const BA = G.barrasH(gA, REP.map((r, i) => ({ rotulo: r, valor: ARI[i], destaque: i === 4 })), { x0: 230, y0: 30, larg: 400, alt: 36, esp: 18, min: 0, max: 0.4, casas: 3 });
+  const acaso = G.el(gL, 'g', {});
+  G.el(acaso, 'line', { x1: BL.x(11.1), x2: BL.x(11.1), y1: 18, y2: 300, stroke: G.PRETO, 'stroke-dasharray': '5 4' });
+  G.el(acaso, 'text', { x: BL.x(11.1) + 6, y: 318, 'font-size': 12, fill: G.TINTA2 }, 'acaso: 11,1%');
+  Passos.registrar(4, n => {
+    G.marcarPassos(n);
+    const lda = n === 2, ari = n >= 3;
+    gL.setAttribute('opacity', lda ? 1 : 0); gA.setAttribute('opacity', ari ? 1 : 0);
+    BL.mostrar(lda ? [0, 1, 2, 3, 4] : []); BA.mostrar(ari ? [0, 1, 2, 3, 4] : []);
+    document.getElementById('titg').textContent = lda ? 'CP3 · acerto da sonda LDA (6 divisões agrupadas por sessão)' : 'CP3 · ARI do melhor algoritmo (k = 9)';
+  });
+})();
+</script>
+</body>
+</html>

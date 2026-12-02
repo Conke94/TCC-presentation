@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>17 · Como avaliar os grupos</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  .texto { width: 380px; flex: none; }
+  .texto p { font-size: 18px; }
+  .caixa { border-left: 6px solid var(--amarelo); padding: 2px 0 2px 14px; margin-bottom: 18px; transition: opacity .35s; }
+  .caixa.apagado { opacity: .35; }
+  .caixa h3 { font: 600 14px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; margin: 0 0 8px; }
+  #fig { width: 680px; height: 400px; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Fundamentos</span><h2>Como avaliar os grupos</h2></header>
+
+  <section class="conteudo">
+    <div class="colunas">
+      <div class="texto">
+        <div class="caixa" id="cx1"><h3>Medidas externas</h3>
+          <p>Comparam os grupos com as atividades anotadas. Os rótulos <b>só medem</b>, não ajustam nada.</p>
+          <p><b>ARI</b>: 1 se os grupos repetem as atividades; 0 se a concordância é a do acaso. <b>NMI</b>: quanto saber o grupo informa sobre a atividade.</p></div>
+        <div class="caixa" id="cx2"><h3>Medidas internas</h3>
+          <p>Usam só a geometria. <b>Silhueta</b>: compara a distância de um ponto ao próprio grupo (a) e ao grupo vizinho (b).</p></div>
+      </div>
+      <div style="flex:1"><div class="fig"><svg id="fig" viewBox="0 0 680 400"></svg></div></div>
+    </div>
+  </section>
+
+  <nav class="controles">
+    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+    <button class="btn" data-passo="1">1 · Grupos perfeitos</button>
+    <button class="btn" data-passo="2">2 · Grupos ao acaso</button>
+    <button class="btn" data-passo="3">3 · Grupos parciais</button>
+    <button class="btn" data-passo="4">4 · Silhueta</button>
+    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+    <span class="nota" style="margin-left:auto">Exemplos ilustrativos com 30 gravações</span>
+  </nav>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script src="assets/graficos.js"></script>
+<script>
+(function () {
+  'use strict';
+  const svg = document.getElementById('fig');
+  const TAB = {
+    1: [[10, 0, 0], [0, 10, 0], [0, 0, 10]],
+    2: [[4, 3, 3], [3, 4, 3], [3, 3, 4]],
+    3: [[9, 1, 0], [1, 6, 3], [0, 3, 7]],
+  };
+  const comb2 = n => n * (n - 1) / 2;
+  function ari(T) {
+    const n = T.flat().reduce((a, b) => a + b, 0);
+    const a = T.map(r => r.reduce((x, y) => x + y, 0)), b = T[0].map((_, j) => T.reduce((s, r) => s + r[j], 0));
+    const sij = T.flat().reduce((s, v) => s + comb2(v), 0), sa = a.reduce((s, v) => s + comb2(v), 0), sb = b.reduce((s, v) => s + comb2(v), 0);
+    const esp = sa * sb / comb2(n), mx = (sa + sb) / 2;
+    return (sij - esp) / (mx - esp);
+  }
+  function nmi(T) {
+    const n = T.flat().reduce((a, b) => a + b, 0);
+    const a = T.map(r => r.reduce((x, y) => x + y, 0) / n), b = T[0].map((_, j) => T.reduce((s, r) => s + r[j], 0) / n);
+    const H = p => -p.reduce((s, v) => s + (v > 0 ? v * Math.log(v) : 0), 0);
+    let I = 0; T.forEach((r, i) => r.forEach((v, j) => { if (v > 0) I += (v / n) * Math.log((v / n) / (a[i] * b[j])); }));
+    return I / ((H(a) + H(b)) / 2);
+  }
+
+  // ---- tabela de contingência (passos 1 a 3)
+  const gTab = G.el(svg, 'g', {});
+  const ATIV = ['caminhar', 'acenar', 'sentar'], X0 = 200, Y0 = 78, L = 88;
+  G.el(gTab, 'text', { x: X0 + 1.5 * L, y: 40, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 600, 'letter-spacing': '.1em', fill: G.TINTA2 }, 'ATIVIDADE ANOTADA');
+  ATIV.forEach((a, j) => G.el(gTab, 'text', { x: X0 + j * L + L / 2, y: Y0 - 14, 'text-anchor': 'middle', 'font-size': 15 }, a));
+  G.el(gTab, 'text', { x: X0 - 70, y: Y0 + 1.5 * L, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 600, 'letter-spacing': '.1em', fill: G.TINTA2, transform: `rotate(-90 ${X0 - 70} ${Y0 + 1.5 * L})` }, 'GRUPO');
+  const celulas = [];
+  for (let i = 0; i < 3; i++) {
+    G.el(gTab, 'text', { x: X0 - 16, y: Y0 + i * L + L / 2 + 5, 'text-anchor': 'end', 'font-size': 15 }, 'G' + (i + 1));
+    for (let j = 0; j < 3; j++) {
+      const r = G.el(gTab, 'rect', { x: X0 + j * L, y: Y0 + i * L, width: L, height: L, fill: '#fff', stroke: G.PRETO, 'stroke-width': 1.2 });
+      const t = G.el(gTab, 'text', { x: X0 + j * L + L / 2, y: Y0 + i * L + L / 2 + 9, 'text-anchor': 'middle', 'font-size': 26, 'font-family': 'Fraunces, serif' }, '');
+      celulas.push({ r, t, i, j });
+    }
+  }
+  const tAri = G.el(gTab, 'text', { x: X0 + 3 * L + 34, y: Y0 + 70, 'font-size': 15, fill: G.TINTA2 }, 'ARI');
+  const vAri = G.el(gTab, 'text', { x: X0 + 3 * L + 34, y: Y0 + 110, 'font-size': 40, 'font-family': 'Fraunces, serif' }, '');
+  G.el(gTab, 'text', { x: X0 + 3 * L + 34, y: Y0 + 170, 'font-size': 15, fill: G.TINTA2 }, 'NMI');
+  const vNmi = G.el(gTab, 'text', { x: X0 + 3 * L + 34, y: Y0 + 210, 'font-size': 40, 'font-family': 'Fraunces, serif' }, '');
+  const leg = G.el(gTab, 'text', { x: X0 + 1.5 * L, y: Y0 + 3 * L + 30, 'text-anchor': 'middle', 'font-size': 14, fill: G.TINTA2 }, '');
+  const LEG = { 1: 'Cada grupo contém uma única atividade.', 2: 'Todos os grupos misturam as atividades nas mesmas proporções.', 3: 'Cada grupo tem uma atividade predominante, com mistura (faixa do trabalho).' };
+
+  // ---- silhueta (passo 4)
+  const gSil = G.el(svg, 'g', { opacity: 0 });
+  let semente = 5; const rnd = () => { semente = (semente * 16807) % 2147483647; return (semente - 1) / 2147483646; };
+  const A = [], B = [];
+  for (let k = 0; k < 14; k++) A.push([180 + 70 * (rnd() - .5) * 2, 200 + 60 * (rnd() - .5) * 2]);
+  for (let k = 0; k < 14; k++) B.push([470 + 70 * (rnd() - .5) * 2, 210 + 60 * (rnd() - .5) * 2]);
+  const p = [262, 182];
+  const d = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1]);
+  A.forEach(q => G.el(gSil, 'line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1], stroke: G.AMARELO, 'stroke-width': 1.4 }));
+  B.forEach(q => G.el(gSil, 'line', { x1: p[0], y1: p[1], x2: q[0], y2: q[1], stroke: G.CINZA2, 'stroke-width': 1, 'stroke-dasharray': '4 4' }));
+  A.forEach(q => G.el(gSil, 'circle', { cx: q[0], cy: q[1], r: 6, fill: G.AMARELO, stroke: G.PRETO, 'stroke-width': 1 }));
+  B.forEach(q => G.el(gSil, 'circle', { cx: q[0], cy: q[1], r: 6, fill: '#fff', stroke: G.PRETO, 'stroke-width': 1.2 }));
+  G.el(gSil, 'circle', { cx: p[0], cy: p[1], r: 9, fill: G.PRETO });
+  const a = A.reduce((s, q) => s + d(p, q), 0) / A.length, b = B.reduce((s, q) => s + d(p, q), 0) / B.length;
+  const s = (b - a) / Math.max(a, b);
+  G.el(gSil, 'text', { x: 110, y: 330, 'font-size': 16 }, `a = distância média ao próprio grupo = ${G.fmt(a / 100, 2)}`);
+  G.el(gSil, 'text', { x: 110, y: 354, 'font-size': 16 }, `b = distância média ao grupo vizinho = ${G.fmt(b / 100, 2)}`);
+  G.el(gSil, 'text', { x: 110, y: 384, 'font-size': 19, 'font-family': 'Fraunces, serif' }, `s = (b − a) / máx(a, b) = ${G.fmt(s, 2)}`);
+  G.el(gSil, 'text', { x: 110, y: 40, 'font-size': 14, fill: G.TINTA2 }, 'Silhueta da partição = média de s sobre todos os pontos (de −1 a 1).');
+
+  Passos.registrar(4, n => {
+    G.ver(gTab, n <= 3); G.ver(gSil, n === 4);
+    document.getElementById('cx1').classList.toggle('apagado', n === 4);
+    document.getElementById('cx2').classList.toggle('apagado', n < 4);
+    if (n <= 3) {
+      const T = TAB[n], mx = 10;
+      celulas.forEach(c => {
+        const v = T[c.i][c.j], u = v / mx;
+        c.r.setAttribute('fill', v === 0 ? '#fff' : `rgba(252,188,0,${0.15 + 0.85 * u})`);
+        c.t.textContent = v;
+      });
+      vAri.textContent = G.fmt(ari(T), 2); vNmi.textContent = G.fmt(nmi(T), 2); leg.textContent = LEG[n];
+    }
+  });
+})();
+</script>
+</body>
+</html>

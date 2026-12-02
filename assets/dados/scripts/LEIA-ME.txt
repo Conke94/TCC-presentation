@@ -1,0 +1,9 @@
+Scripts que geraram os dados reais dos slides 11 a 14 (sessão 91 do WiMANS, 5 GHz).
+
+1. prepara.py  <pasta comum do tcc-wimans> <annotation.csv> <pasta de saída> <arquivos act_91_*.mat>
+   Roda o pré-processamento do TCC e salva espectros.npy (espectrogramas e espectros de cada gravação).
+2. exporta.py  <espectros.npy> <pasta assets>
+   Gera as imagens de assets/img/espectrogramas e os arquivos espectrogramas.js e stft_andar.js.
+   (Também grava uma versão antiga de psd.js; rode o passo 3 depois.)
+3. psd2.py     <pasta comum do tcc-wimans> <assets/dados/psd.js> act_91_1.mat act_91_2.mat act_91_13.mat
+   Gera o espectro do slide 11 (resolução de 0,5 Hz, antes do filtro).

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>16 · Agrupamento</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  .texto { width: 400px; flex: none; }
+  .texto p { font-size: 18px; transition: opacity .35s; }
+  .texto p.apagado { opacity: .35; }
+  #plano { width: 640px; height: 400px; }
+  .info { position: absolute; right: 12px; top: 10px; font: 500 15px var(--sans); font-variant-numeric: tabular-nums; background: rgba(255,255,255,.9); padding: 2px 6px; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Fundamentos</span><h2>Agrupar: gravações como pontos e grupos como nuvens</h2></header>
+
+  <section class="conteudo">
+    <div class="colunas">
+      <div class="texto">
+        <p id="t1">Cada gravação vira um <span class="marca">ponto</span>: uma coordenada por característica (72 no trabalho). Pontos próximos são gravações parecidas.</p>
+        <p id="t2">Antes de agrupar, as características são <b>padronizadas</b> (média 0, desvio 1) e as dimensões são <b>reduzidas</b> (PCA ou UMAP).</p>
+        <p id="t3">O <b>GMM</b> descreve cada grupo como uma nuvem gaussiana. O algoritmo EM alterna dois passos: <b>E</b>, a chance de cada ponto pertencer a cada nuvem; <b>M</b>, o novo centro e a nova forma de cada nuvem.</p>
+        <p id="t4">No fim, cada gravação vai para a nuvem mais provável. O resultado depende do <span class="marca">ponto de partida</span>.</p>
+      </div>
+      <div style="flex:1; position:relative">
+        <div class="fig" style="position:relative"><canvas id="plano"></canvas><div class="info" id="info"></div></div>
+        <p class="nota" style="margin-top:8px">Dados sintéticos em duas dimensões, com três grupos.</p>
+      </div>
+    </div>
+  </section>
+
+  <nav class="controles">
+    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+    <button class="btn" data-passo="1">1 · Pontos</button>
+    <button class="btn" data-passo="2">2 · Ponto de partida</button>
+    <button class="btn" data-passo="3">3 · Iterações do EM</button>
+    <button class="btn" data-passo="4">4 · Grupos</button>
+    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+  </nav>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script>
+(function () {
+  'use strict';
+  const AMARELO = '#FCBC00', PRETO = '#0A0A0A';
+  let semente = 11;
+  const rnd = () => { semente = (semente * 16807) % 2147483647; return (semente - 1) / 2147483646; };
+  const gauss = () => { const u = Math.max(1e-9, rnd()), v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+
+  // três grupos sintéticos (média, covariância 2x2, quantidade)
+  const GRUPOS = [
+    { m: [-1.25, 0.75], c: [[0.22, 0.14], [0.14, 0.2]], n: 60 },
+    { m: [1.05, 1.05], c: [[0.14, -0.05], [-0.05, 0.28]], n: 55 },
+    { m: [0.15, -0.95], c: [[0.42, 0.08], [0.08, 0.1]], n: 60 },
+  ];
+  const X = [];
+  GRUPOS.forEach(g => {
+    const a = Math.sqrt(g.c[0][0]), b = g.c[0][1] / a, d = Math.sqrt(g.c[1][1] - b * b);   // Cholesky
+    for (let i = 0; i < g.n; i++) { const z1 = gauss(), z2 = gauss(); X.push([g.m[0] + a * z1, g.m[1] + b * z1 + d * z2]); }
+  });
+
+  // EM de uma mistura de três gaussianas, guardando cada iteração
+  const K = 3, N = X.length;
+  const dens = (x, m, c) => {
+    const det = c[0][0] * c[1][1] - c[0][1] * c[1][0];
+    const i00 = c[1][1] / det, i11 = c[0][0] / det, i01 = -c[0][1] / det;
+    const dx = x[0] - m[0], dy = x[1] - m[1];
+    return Math.exp(-0.5 * (i00 * dx * dx + 2 * i01 * dx * dy + i11 * dy * dy)) / (2 * Math.PI * Math.sqrt(det));
+  };
+  let par = { pi: [1 / 3, 1 / 3, 1 / 3], m: [[-0.2, 1.7], [1.7, -0.2], [-1.6, -1.2]], c: [0, 1, 2].map(() => [[0.35, 0], [0, 0.35]]) };
+  const hist = [];
+  for (let it = 0; it < 30; it++) {
+    const R = X.map(x => { const p = par.m.map((m, k) => par.pi[k] * dens(x, m, par.c[k])); const s = p.reduce((a, b) => a + b, 0) || 1e-300; return p.map(v => v / s); });
+    let ll = 0; X.forEach(x => { ll += Math.log(par.m.reduce((s, m, k) => s + par.pi[k] * dens(x, m, par.c[k]), 0) + 1e-300); });
+    hist.push({ par: JSON.parse(JSON.stringify(par)), R, ll: ll / N });
+    const novo = { pi: [], m: [], c: [] };
+    for (let k = 0; k < K; k++) {
+      const nk = R.reduce((s, r) => s + r[k], 0);
+      const m = [0, 1].map(d => X.reduce((s, x, i) => s + R[i][k] * x[d], 0) / nk);
+      const c = [[0, 0], [0, 0]];
+      X.forEach((x, i) => { const dx = x[0] - m[0], dy = x[1] - m[1]; c[0][0] += R[i][k] * dx * dx; c[0][1] += R[i][k] * dx * dy; c[1][1] += R[i][k] * dy * dy; });
+      c[0][0] = c[0][0] / nk + 1e-3; c[1][1] = c[1][1] / nk + 1e-3; c[0][1] /= nk; c[1][0] = c[0][1];
+      novo.pi.push(nk / N); novo.m.push(m); novo.c.push(c);
+    }
+    par = novo;
+  }
+
+  let P;
+  function preparar() { P = Palco.canvas(document.getElementById('plano')); desenhar(); }
+  Palco.aoRedimensionar(preparar);
+  const ESTILO = [
+    { fill: AMARELO, stroke: PRETO, elip: AMARELO, larg: 3.5, traco: [] },
+    { fill: PRETO, stroke: PRETO, elip: PRETO, larg: 2.2, traco: [] },
+    { fill: '#FFFFFF', stroke: PRETO, elip: 'rgba(10,10,10,.55)', larg: 2.2, traco: [7, 5] },
+  ];
+  let passo = 1, iter = 0;
+  function desenhar() {
+    if (!P) return;
+    const { ctx, w, h } = P, cx = w / 2 + 14, cy = h / 2 + 4, esc = 92;
+    const px = v => cx + v * esc, py = v => cy - v * esc;
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(10,10,10,.35)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(40, h - 34); ctx.lineTo(w - 20, h - 34); ctx.moveTo(40, h - 34); ctx.lineTo(40, 16); ctx.stroke();
+    ctx.fillStyle = 'rgba(10,10,10,.6)'; ctx.font = '400 13px Inter'; ctx.textAlign = 'right';
+    ctx.fillText('característica 1 (ex.: centroide Doppler) →', w - 20, h - 12);
+    ctx.save(); ctx.translate(22, 20); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'right'; ctx.fillText('característica 2 (ex.: energia) →', 0, 0); ctx.restore();
+    const H = passo >= 2 ? hist[Math.min(iter, hist.length - 1)] : null;
+    X.forEach((x, i) => {
+      let est = null;
+      if (H) { const r = H.R[i]; const k = r.indexOf(Math.max(...r)); est = ESTILO[k]; }
+      ctx.beginPath(); ctx.arc(px(x[0]), py(x[1]), 4.2, 0, 2 * Math.PI);
+      ctx.fillStyle = est ? est.fill : 'rgba(10,10,10,.35)'; ctx.fill();
+      if (est) { ctx.strokeStyle = est.stroke; ctx.lineWidth = 1; ctx.stroke(); }
+    });
+    if (H) {
+      H.par.m.forEach((m, k) => {
+        const c = H.par.c[k], a = c[0][0], b = c[0][1], d = c[1][1];
+        const tr = a + d, det = a * d - b * b, l1 = tr / 2 + Math.sqrt(tr * tr / 4 - det), l2 = tr / 2 - Math.sqrt(tr * tr / 4 - det);
+        const ang = Math.atan2(l1 - a, b || 1e-9);
+        const est = ESTILO[k];
+        ctx.save(); ctx.strokeStyle = est.elip; ctx.lineWidth = est.larg; ctx.setLineDash(est.traco);
+        ctx.beginPath(); ctx.ellipse(px(m[0]), py(m[1]), 2 * Math.sqrt(l1) * esc, 2 * Math.sqrt(Math.max(l2, 1e-6)) * esc, -ang, 0, 2 * Math.PI); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = PRETO; ctx.beginPath(); ctx.moveTo(px(m[0]) - 7, py(m[1])); ctx.lineTo(px(m[0]) + 7, py(m[1])); ctx.moveTo(px(m[0]), py(m[1]) - 7); ctx.lineTo(px(m[0]), py(m[1]) + 7);
+        ctx.strokeStyle = PRETO; ctx.lineWidth = 2.5; ctx.setLineDash([]); ctx.stroke();
+      });
+    }
+    const info = document.getElementById('info');
+    info.textContent = passo === 1 ? '' : passo === 2 ? 'início: três nuvens arbitrárias' : `iteração ${Math.min(iter, hist.length - 1)} · log-verossimilhança média ${hist[Math.min(iter, hist.length - 1)].ll.toFixed(2).replace('.', ',').replace('-', '−')}`;
+  }
+  let laco = null;
+  Passos.registrar(4, n => {
+    passo = n;
+    if (laco) { clearInterval(laco); laco = null; }
+    if (n <= 2) iter = 0;
+    if (n === 3) { iter = 0; laco = setInterval(() => { iter++; desenhar(); if (iter >= hist.length - 1) { clearInterval(laco); laco = null; } }, 140); }
+    if (n === 4) iter = hist.length - 1;
+    ['t1', 't2', 't3', 't4'].forEach((id, k) => document.getElementById(id).classList.toggle('apagado', k + 1 > n && !(n === 1 && k === 1)));
+    desenhar();
+  });
+  preparar();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>21 · Fase 1: separação cega de fontes</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  .esq { width: 600px; flex: none; }
+  .soma { display: flex; align-items: center; gap: 10px; }
+  .esp { width: 172px; }
+  .esp .img { width: 172px; height: 103px; border: 1.5px solid var(--preto); background-size: cover; background-position: center; position: relative; }
+  .esp .img img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .esp .img img + img { mix-blend-mode: multiply; }
+  .esp .rot { font: 600 13px/1.2 var(--sans); margin-top: 6px; }
+  .esp .rot i { font-weight: 400; font-style: normal; color: var(--tinta-2); }
+  .op { font: 500 30px var(--serifa); }
+  .formula { margin-top: 18px; }
+  .passos4 { list-style: none; margin: 16px 0 0; padding: 0; }
+  .passos4 li { font: 400 15.5px/1.35 var(--sans); margin-bottom: 6px; padding-left: 26px; position: relative; }
+  .passos4 li b { position: absolute; left: 0; top: 0; font: 600 15px var(--sans); }
+  .dir { flex: 1; }
+  .cartao { border-left: 6px solid var(--amarelo); padding: 2px 0 2px 14px; margin-bottom: 16px; }
+  .cartao h3 { font: 600 14px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; margin: 0 0 8px; }
+  .cartao p { font-size: 17px; margin-bottom: 8px; }
+  [data-de] { opacity: 0; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Materiais e métodos</span><h2>Fase 1: separar as pessoas antes de agrupar</h2></header>
+
+  <section class="conteudo">
+    <div class="colunas">
+      <div class="esq">
+        <div class="soma">
+          <div class="esp"><div class="img"><img src="assets/img/espectrogramas/act_91_2.png" alt=""></div><div class="rot">caminhar <i>(gravação 2)</i></div></div>
+          <span class="op">+</span>
+          <div class="esp"><div class="img"><img src="assets/img/espectrogramas/act_91_14.png" alt=""></div><div class="rot">acenar <i>(gravação 14)</i></div></div>
+          <span class="op">=</span>
+          <div class="esp"><div class="img"><img src="assets/img/espectrogramas/act_91_2.png" alt=""><img src="assets/img/espectrogramas/act_91_14.png" alt=""></div><div class="rot">mistura <i>(o que o Rx vê)</i></div></div>
+        </div>
+        <div class="formula">x(t) = A s(t) + n(t)</div>
+        <p style="font-size:17px">Com várias pessoas, as contribuições se somam nos 270 fluxos. <b>Separar</b> é estimar cada fonte s sem conhecer a mistura A.</p>
+        <div data-de="2">
+          <div class="rotulo" style="margin-top:6px">Como cada mistura foi montada (sessão 91: um voluntário, sala vazia)</div>
+          <ol class="passos4">
+            <li><b>1.</b> todas as gravações na mesma escala de ruído;</li>
+            <li><b>2.</b> fases das direções estáticas alinhadas;</li>
+            <li><b>3.</b> referência limpa: só o subespaço de sinal de cada gravação;</li>
+            <li><b>4.</b> soma das referências com uma gravação de fundo (voluntário parado).</li>
+          </ol>
+        </div>
+      </div>
+      <div class="dir">
+        <div class="cartao" data-de="2"><h3>17 misturas semissintéticas</h3>
+          <p>Gravações reais somadas, com <b>resposta conhecida</b>: 5 com uma fonte, 6 com duas, 4 com três e 2 com a mesma atividade repetida.</p></div>
+        <div class="cartao" data-de="3"><h3>Dois métodos cegos</h3>
+          <p><b>Diagonalização conjunta:</b> branqueia e gira os dados até que as covariâncias de vários trechos fiquem diagonais.</p>
+          <p><b>EM de posto completo:</b> cada fonte é energia v(f,t) vezes uma forma espacial R(f); reconstrução pelo filtro de Wiener.</p></div>
+        <div class="cartao" data-de="4"><h3>Régua de comparação</h3>
+          <p><b>SI-SDR</b> (dB): semelhança entre a estimativa e a fonte verdadeira. Referências: a própria mistura, a máscara ideal e o <b>oráculo espacial</b> (covariâncias verdadeiras), um limite superior.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="controles">
+    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+    <button class="btn" data-passo="1">1 · O problema</button>
+    <button class="btn" data-passo="2">2 · Misturas com resposta conhecida</button>
+    <button class="btn" data-passo="3">3 · Métodos cegos</button>
+    <button class="btn" data-passo="4">4 · Como medir</button>
+    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+    <span class="nota" style="margin-left:auto">Espectrogramas reais; mistura ilustrativa</span>
+  </nav>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script src="assets/graficos.js"></script>
+<script>
+  Passos.registrar(4, n => G.marcarPassos(n));
+</script>
+</body>
+</html>

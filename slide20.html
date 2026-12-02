@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>20 · Pré-processamento</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  .cadeia { display: flex; gap: 6px; align-items: center; margin-bottom: 18px; }
+  .elo { flex: 1; border: 1.5px solid var(--preto); padding: 8px 8px; font: 500 13.5px/1.25 var(--sans); text-align: center; background: #fff; transition: background .3s, color .3s; min-height: 52px; display: flex; align-items: center; justify-content: center; }
+  .elo.on { background: var(--amarelo); font-weight: 600; }
+  .elo.feito { color: var(--tinta-2); border-color: var(--tinta-3); }
+  .cadeia .s { color: var(--tinta-3); font: 500 16px var(--sans); }
+  .baixo { display: flex; gap: 36px; }
+  .explica { width: 400px; flex: none; }
+  .explica h3 { font: 500 28px/1.15 var(--serifa); margin: 0 0 12px; }
+  .explica p { font-size: 18px; }
+  .num { font: 500 34px/1 var(--serifa); margin: 6px 0 4px; }
+  #sinal { width: 650px; height: 300px; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Materiais e métodos</span><h2>Pré-processamento: da CSI bruta à matriz 750 × 270</h2></header>
+
+  <section class="conteudo">
+    <div class="cadeia" id="cadeia">
+      <div class="elo">Razão com antena virtual</div><span class="s">→</span>
+      <div class="elo">Remoção de picos</div><span class="s">→</span>
+      <div class="elo">Reamostragem 1 kHz</div><span class="s">→</span>
+      <div class="elo">Correção do ruído</div><span class="s">→</span>
+      <div class="elo">Filtro 2 a 100 Hz</div><span class="s">→</span>
+      <div class="elo">Decimação para 250 Hz</div><span class="s">→</span>
+      <div class="elo">Normalização</div>
+    </div>
+    <div class="baixo">
+      <div class="explica" id="explica"></div>
+      <div><div class="fig"><canvas id="sinal"></canvas></div><p class="nota" style="margin-top:6px" id="notafig"></p></div>
+    </div>
+  </section>
+
+  <nav class="controles">
+    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+    <button class="btn" data-passo="1">1</button>
+    <button class="btn" data-passo="2">2</button>
+    <button class="btn" data-passo="3">3</button>
+    <button class="btn" data-passo="4">4</button>
+    <button class="btn" data-passo="5">5</button>
+    <button class="btn" data-passo="6">6</button>
+    <button class="btn" data-passo="7">7</button>
+    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+    <span class="nota" style="margin-left:auto">Sinal ilustrativo, em câmera lenta; números medidos no trabalho</span>
+  </nav>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script>
+(function () {
+  'use strict';
+  const AMARELO = '#FCBC00', PRETO = '#0A0A0A';
+  const TEXTOS = {
+    1: ['Razão com antena virtual', 'Divide cada par pela antena virtual: o giro de fase e o ganho comuns se cancelam.', '0,03 → 0,995', 'coerência da fase entre pacotes'],
+    2: ['Remoção de picos', 'Mede a distância de cada pacote à média dos vizinhos e remove os que ficam mais de 6 desvios robustos (mediana e MAD) acima da mediana.', '0,9%', 'dos pacotes removidos (mediana por gravação)'],
+    3: ['Reamostragem', 'Os pacotes chegam em instantes irregulares. A interpolação linear estima o sinal numa grade uniforme de 1 kHz.', '3.000', 'amostras por gravação de 3 s'],
+    4: ['Correção do ruído', 'O ruído é medido entre 150 e 300 Hz, onde não há movimento. A interpolação enfraquece mais o ruído alto, e a conta direta o subestimaria; um fator γ, simulado em cada gravação, corrige isso.', '2,0 dB', 'mediana de γ (sem ele, a SNR ficaria 2 dB otimista)'],
+    5: ['Filtro de 2 a 100 Hz', 'Butterworth de 4ª ordem, aplicado na ida e na volta (sem atraso): tira a parte estática (0 Hz) e o ruído acima de 100 Hz.', '−32 dB', 'em 150 Hz (−6 dB nos cortes)'],
+    6: ['Decimação', 'Com tudo abaixo de 125 Hz, 250 Hz bastam (Nyquist). Um filtro FIR de 81 coeficientes evita o dobramento antes de manter 1 de cada 4 amostras.', '750', 'amostras por gravação'],
+    7: ['Normalização', 'Cada fluxo é dividido pelo desvio-padrão do seu ruído: os sinais ficam em “unidades de ruído”.', '750 × 270', 'matriz complexa por gravação (tempo × fluxos)'],
+  };
+  let semente = 21;
+  const rnd = () => { semente = (semente * 16807) % 2147483647; return (semente - 1) / 2147483646; };
+  const gauss = () => { const u = Math.max(1e-9, rnd()), v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+
+  // sinal ilustrativo: 1 s em câmera lenta, ~70 pacotes irregulares com uma lacuna
+  const tk = []; let tt = 0;
+  while (tt < 1) { tk.push(tt); tt += (1 / 70) * (0.7 + 0.6 * rnd()); if (tt > 0.55 && tt < 0.61) tt = 0.62; }
+  const mov = t => 0.75 * Math.sin(2 * Math.PI * 4 * t) * (0.45 + 0.55 * Math.sin(Math.PI * t));
+  const ESTAT = 1.2;
+  const pac = tk.map(t => ({ t, v: ESTAT + mov(t) + 0.07 * gauss(), bruto: (ESTAT + mov(t)) * Math.cos((rnd() * 2 - 1) * Math.PI) * (0.8 + 0.4 * rnd()) }));
+  [9, 33, 52].forEach(i => { if (pac[i]) { pac[i].pico = true; pac[i].v += (i % 2 ? 1.6 : -1.5); } });
+  const bons = pac.filter(p => !p.pico);
+  const interp = t => { let k = 0; while (k < bons.length - 2 && bons[k + 1].t < t) k++; const a = bons[k], b = bons[k + 1]; const u = Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t))); return a.v + u * (b.v - a.v); };
+  const grade = []; for (let k = 0; k <= 80; k++) grade.push({ t: k / 80, v: interp(k / 80) });
+  const filtrado = grade.map(p => ({ t: p.t, v: mov(p.t) + 0.025 * Math.sin(97 * p.t) }));
+
+  let C;
+  function preparar() { C = Palco.canvas(document.getElementById('sinal')); desenhar(); }
+  Palco.aoRedimensionar(preparar);
+  let passo = 1;
+  function eixos(ctx, w, h, m, ymin, ymax, rotY, rotX) {
+    ctx.strokeStyle = 'rgba(10,10,10,.12)'; ctx.lineWidth = 1;
+    for (let k = 0; k <= 4; k++) { const y = m.t + (h - m.t - m.b) * k / 4; ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(w - m.r, y); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(10,10,10,.5)'; ctx.beginPath(); ctx.moveTo(m.l, h - m.b); ctx.lineTo(w - m.r, h - m.b); ctx.stroke();
+    ctx.fillStyle = 'rgba(10,10,10,.6)'; ctx.font = '400 12px Inter'; ctx.textAlign = 'left'; ctx.fillText(rotY, m.l, 14);
+    ctx.textAlign = 'right'; ctx.fillText(rotX, w - m.r, h - 8);
+  }
+  function serie(ctx, pts, X, Y, cor, larg, pontos) {
+    ctx.strokeStyle = cor; ctx.lineWidth = larg; ctx.beginPath();
+    pts.forEach((p, i) => { if (i === 0) ctx.moveTo(X(p.t), Y(p.v)); else ctx.lineTo(X(p.t), Y(p.v)); }); ctx.stroke();
+    if (pontos) pts.forEach(p => { ctx.beginPath(); ctx.arc(X(p.t), Y(p.v), pontos, 0, 2 * Math.PI); ctx.fillStyle = cor; ctx.fill(); });
+  }
+  function desenhar() {
+    if (!C) return;
+    const { ctx, w, h } = C;
+    ctx.clearRect(0, 0, w, h);
+    const m = { l: 40, r: 16, t: 26, b: 30 };
+    if (passo === 4) { espectroRuido(ctx, w, h); return; }
+    const centrado = passo >= 5, ymin = centrado ? -1.6 : (passo === 1 ? -2.6 : -1.0), ymax = centrado ? 1.6 : 3.4;
+    const X = t => m.l + t * (w - m.l - m.r), Y = v => m.t + (h - m.t - m.b) * (1 - (v - ymin) / (ymax - ymin));
+    eixos(ctx, w, h, m, ymin, ymax, passo === 7 ? 'parte real (unidades de ruído)' : 'parte real', 'tempo →');
+    if (passo === 1) {
+      serie(ctx, pac.map(p => ({ t: p.t, v: p.bruto })), X, Y, 'rgba(10,10,10,.28)', 1.2, 2.2);
+      serie(ctx, bons, X, Y, PRETO, 2.2, 0);
+      legenda(ctx, w, [['rgba(10,10,10,.35)', 'CSI bruta de um par'], [PRETO, 'razão com a antena virtual']]);
+    } else if (passo === 2) {
+      serie(ctx, pac, X, Y, 'rgba(10,10,10,.35)', 1.2, 0);
+      serie(ctx, bons, X, Y, PRETO, 2.2, 2.4);
+      pac.filter(p => p.pico).forEach(p => { ctx.strokeStyle = AMARELO; ctx.lineWidth = 3; const x = X(p.t), y = Y(p.v); ctx.beginPath(); ctx.moveTo(x - 7, y - 7); ctx.lineTo(x + 7, y + 7); ctx.moveTo(x + 7, y - 7); ctx.lineTo(x - 7, y + 7); ctx.stroke(); });
+      legenda(ctx, w, [[AMARELO, 'picos removidos'], [PRETO, 'pacotes mantidos']]);
+    } else if (passo === 3) {
+      bons.forEach(p => { ctx.strokeStyle = 'rgba(10,10,10,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(p.t), h - m.b); ctx.lineTo(X(p.t), h - m.b + 6); ctx.stroke(); });
+      serie(ctx, bons, X, Y, 'rgba(10,10,10,.5)', 1.2, 3);
+      grade.forEach(p => { ctx.fillStyle = AMARELO; ctx.strokeStyle = PRETO; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(X(p.t), Y(p.v), 3.2, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); });
+      ctx.fillStyle = PRETO; ctx.font = '600 12px Inter'; ctx.textAlign = 'center'; ctx.fillText('lacuna', X(0.585), Y(-0.6));
+      legenda(ctx, w, [['rgba(10,10,10,.5)', 'pacotes (instantes irregulares)'], [AMARELO, 'grade uniforme']]);
+    } else {
+      const pts = passo === 6 ? filtrado.filter((_, i) => i % 4 === 0) : filtrado;
+      if (passo === 6) serie(ctx, filtrado, X, Y, 'rgba(10,10,10,.18)', 1.2, 2);
+      if (passo === 7) { ctx.fillStyle = 'rgba(252,188,0,.18)'; ctx.fillRect(m.l, Y(0.35), w - m.l - m.r, Y(-0.35) - Y(0.35)); ctx.fillStyle = PRETO; ctx.font = '400 12px Inter'; ctx.textAlign = 'left'; ctx.fillText('±1 desvio do ruído', m.l + 6, Y(0.35) - 4); }
+      serie(ctx, pts, X, Y, PRETO, 2.2, passo === 6 ? 3.2 : 0);
+      if (passo === 5) legenda(ctx, w, [[PRETO, 'sem a parte estática e sem o ruído rápido']]);
+      if (passo === 6) legenda(ctx, w, [[PRETO, '1 de cada 4 amostras'], ['rgba(10,10,10,.3)', 'amostras descartadas']]);
+    }
+  }
+  function legenda(ctx, w, itens) {
+    ctx.font = '400 12px Inter'; ctx.textAlign = 'left';
+    itens.forEach(([cor, txt], i) => { const x = 170 + i * 220; ctx.fillStyle = cor; ctx.fillRect(x, 6, 18, 5); ctx.fillStyle = 'rgba(10,10,10,.75)'; ctx.fillText(txt, x + 24, 13); });
+  }
+  function espectroRuido(ctx, w, h) {
+    const m = { l: 52, r: 16, t: 30, b: 38 }, fmax = 500, dbmin = -7, dbmax = 1.5;
+    const X = f => m.l + f / fmax * (w - m.l - m.r), Y = db => m.t + (h - m.t - m.b) * (1 - (db - dbmin) / (dbmax - dbmin));
+    ctx.fillStyle = 'rgba(252,188,0,.25)'; ctx.fillRect(X(2), m.t, X(100) - X(2), h - m.t - m.b);
+    ctx.fillStyle = 'rgba(10,10,10,.08)'; ctx.fillRect(X(150), m.t, X(300) - X(150), h - m.t - m.b);
+    ctx.fillStyle = PRETO; ctx.font = '600 12px Inter'; ctx.textAlign = 'center';
+    ctx.fillText('banda de interesse', X(51), m.t + 16); ctx.fillText('faixa de medida do ruído', X(225), m.t + 16);
+    ctx.strokeStyle = 'rgba(10,10,10,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(m.l, h - m.b); ctx.lineTo(w - m.r, h - m.b); ctx.moveTo(m.l, m.t); ctx.lineTo(m.l, h - m.b); ctx.stroke();
+    ctx.fillStyle = 'rgba(10,10,10,.6)'; ctx.font = '400 12px Inter'; ctx.textAlign = 'right';
+    [0, -2, -4, -6].forEach(d => ctx.fillText((d < 0 ? '−' : '') + Math.abs(d) + ' dB', m.l - 6, Y(d) + 4));
+    ctx.textAlign = 'center'; [0, 100, 200, 300, 400, 500].forEach(f => ctx.fillText(f, X(f), h - m.b + 16)); ctx.fillText('frequência (Hz)', X(250), h - 3);
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = 'rgba(10,10,10,.6)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(fmax), Y(0)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = PRETO; ctx.lineWidth = 2.6; ctx.beginPath();
+    for (let f = 0; f <= fmax; f += 2) { const x = Math.PI * f / 981, s = f === 0 ? 1 : Math.sin(x) / x, db = 10 * Math.log10(Math.pow(s, 4)); if (f === 0) ctx.moveTo(X(f), Y(db)); else ctx.lineTo(X(f), Y(db)); }
+    ctx.stroke();
+    ctx.fillStyle = PRETO; ctx.font = '600 14px Inter'; ctx.textAlign = 'center';
+    ctx.fillText('−0,1 dB', X(51), Y(-0.1) + 22); ctx.fillText('−1,5 dB', X(225), Y(-1.55) + 22);
+    ctx.font = '400 12px Inter'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(10,10,10,.7)';
+    ctx.fillText('ruído branco antes da interpolação', X(330), Y(0) - 8);
+    ctx.fillText('depois da interpolação (caso ideal)', X(250), Y(-6.5));
+  }
+  Passos.registrar(7, n => {
+    passo = n;
+    const [tit, txt, num, rot] = TEXTOS[n];
+    document.getElementById('explica').innerHTML = `<h3>${n} · ${tit}</h3><p>${txt}</p><div class="num">${num}</div><p class="nota">${rot}</p>`;
+    document.querySelectorAll('#cadeia .elo').forEach((e, k) => { e.classList.toggle('on', k + 1 === n); e.classList.toggle('feito', k + 1 < n); });
+    document.getElementById('notafig').textContent = n === 4 ? 'Ruído interpolado com pacotes igualmente espaçados a 981 Hz (fator sinc⁴): a faixa de medida perde 1,5 dB e a banda de interesse só 0,1 dB.' : '';
+    desenhar();
+  });
+  preparar();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · O corpo altera o sinal Wi-Fi</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  .figs { display: flex; gap: 28px; }
+  #sala { width: 640px; height: 396px; }
+  #osc { width: 418px; height: 396px; }
+  .cab-fig { display: flex; justify-content: space-between; align-items: center; height: 18px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Motivação</span><h2>O corpo humano altera o sinal Wi-Fi</h2></header>
+
+  <section class="conteudo">
+    <div class="figs">
+      <div>
+        <div class="cab-fig"><span class="rotulo">Sala</span><span class="nota">Simulação ilustrativa, fora de escala</span></div>
+        <div class="fig"><canvas id="sala"></canvas></div>
+      </div>
+      <div>
+        <div class="cab-fig"><span class="rotulo">Sinal recebido no Rx (amplitude)</span></div>
+        <div class="fig"><canvas id="osc"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="controles">
+    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+    <button class="btn" data-passo="1">1 · Linha de visada</button>
+    <button class="btn" data-passo="2">2 · Móveis</button>
+    <button class="btn" data-passo="3">3 · Pessoa parada</button>
+    <button class="btn" data-passo="4">4 · Pessoa em movimento</button>
+    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+  </nav>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script>
+(function () {
+  'use strict';
+  const AMARELO = '#FCBC00', PRETO = '#0A0A0A';
+  const CONTORNO = 'rgba(10,10,10,.8)', CLARO = '#F1F1F1', MEDIO = '#D8D8D8';
+  const VEL = 46;             // velocidade dos traços que vão do Tx ao Rx (px/s)
+  const V_ONDA = 220;         // velocidade das frentes de onda (px/s); o 1º pulso de cada passo desenha os caminhos
+
+  // geometria da sala (1 px = 1 cm); os móveis são ícones em vista frontal
+  const TX = { x: 64, y: 196 }, RX = { x: 576, y: 196 };
+  const MOVEIS = [
+    { tipo: 'sofa', x: 118, y: 22, w: 184, h: 80, refY: 72, a: 0.45 },
+    { tipo: 'estante', x: 452, y: 14, w: 112, h: 124, refY: 118, a: 0.35 },
+    { tipo: 'mesa', x: 364, y: 282, w: 176, h: 88, refY: 26, a: 0.40 },
+  ];
+  MOVEIS.forEach(m => { m.ref = { x: m.x + m.w / 2, y: m.y + m.refY }; });
+  const LAMBDA = 16;          // comprimento de onda ilustrativo (cm)
+  const PESSOA_A = 0.55;      // intensidade da reflexão na pessoa
+  const PESSOA_X0 = 232, PESSOA_Y = 318;
+  let passo = 1;
+  const pessoa = { x: PESSOA_X0, y: PESSOA_Y };
+  let tAnda = 0;
+  // instante (s) em que o pulso que revela cada grupo de caminhos saiu do Tx; null = grupo ausente
+  const revela = { direto: null, moveis: null, pessoa: null };
+  let agoraS = 0;             // tempo atual (s), atualizado a cada quadro
+
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const centroPessoa = () => ({ x: pessoa.x, y: pessoa.y - 4 });
+  // distância já percorrida pelo pulso de um grupo (Infinity se o grupo não existe)
+  const percorrido = g => revela[g] === null ? -Infinity : (agoraS - revela[g]) * V_ONDA;
+  const chegou = (g, L) => percorrido(g) >= L;
+  function canalH() {
+    let re = 0, im = 0;
+    const L0 = dist(TX, RX);
+    const soma = (L, a) => { const ph = -2 * Math.PI * (L - L0) / LAMBDA; re += a * Math.cos(ph); im += a * Math.sin(ph); };
+    if (chegou('direto', L0)) soma(L0, 1);                 // caminho direto (referência de fase)
+    if (passo >= 2) MOVEIS.forEach(m => { const L = dist(TX, m.ref) + dist(m.ref, RX); if (chegou('moveis', L)) soma(L, m.a); });
+    if (passo >= 3) { const c = centroPessoa(), L = dist(TX, c) + dist(c, RX); if (chegou('pessoa', L)) soma(L, PESSOA_A); }
+    return Math.hypot(re, im);
+  }
+
+  /* ---------------- desenho da sala */
+  let S, O;
+  function preparar() { S = Palco.canvas(document.getElementById('sala')); O = Palco.canvas(document.getElementById('osc')); }
+  Palco.aoRedimensionar(preparar);
+  preparar();
+
+  function ret(ctx, x, y, w, h, r, fundo, larg) {
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+    if (fundo) { ctx.fillStyle = fundo; ctx.fill(); }
+    if (larg !== 0) { ctx.strokeStyle = CONTORNO; ctx.lineWidth = larg || 1.6; ctx.stroke(); }
+  }
+  function sofa(ctx, m) {
+    const { x, y, w } = m;
+    ctx.fillStyle = CONTORNO;                                   // pés
+    ctx.fillRect(x + 18, y + 72, 7, 8); ctx.fillRect(x + w - 25, y + 72, 7, 8);
+    ret(ctx, x + 18, y, w - 36, 48, 10, CLARO);                 // encosto
+    const la = (w - 52) / 3;
+    for (let k = 0; k < 3; k++) ret(ctx, x + 26 + k * la, y + 7, la - 4, 34, 7, '#FFFFFF', 1.2);
+    ret(ctx, x + 20, y + 50, w - 40, 22, 4, MEDIO);             // base do assento
+    for (let k = 0; k < 3; k++) ret(ctx, x + 24 + k * (w - 48) / 3, y + 43, (w - 48) / 3 - 2, 14, 5, '#FFFFFF', 1.2);
+    ret(ctx, x, y + 30, 28, 42, 10, CLARO);                     // braços
+    ret(ctx, x + w - 28, y + 30, 28, 42, 10, CLARO);
+  }
+  // livros: [largura, altura relativa, tom, inclinação]
+  const PRATELEIRAS = [
+    [[7, .78, 2], [9, .92, 1], [6, .7, 3], [8, .86, 0], [10, .95, 2], [7, .8, 1], [8, .72, 3, -0.3]],
+    [[9, .9, 0], [7, .76, 2], [8, .95, 1], [6, .7, 3], [9, .85, 2], [7, .9, 0], [8, .8, 1], [7, .74, 3], [9, .92, 2]],
+    [[10, .88, 1], [8, .8, 3], [9, .94, 0], [7, .7, 2], [8, .86, 1]],
+  ];
+  const TONS = ['#5E5E5E', '#9A9A9A', '#C4C4C4', '#E4E4E4'];
+  function estante(ctx, m) {
+    const { x, y, w, h } = m, alt = h - 6, ch = (alt - 26) / 3;
+    ctx.fillStyle = CONTORNO;                                   // pés
+    ctx.fillRect(x + 8, y + alt, 8, 6); ctx.fillRect(x + w - 16, y + alt, 8, 6);
+    ret(ctx, x, y, w, alt, 2, MEDIO, 1.8);                      // móvel
+    PRATELEIRAS.forEach((livros, k) => {
+      const y0 = y + 6 + k * (ch + 7), base = y0 + ch;
+      ret(ctx, x + 6, y0, w - 12, ch, 1, '#FFFFFF', 1.2);       // vão da prateleira
+      let xx = x + 10;
+      livros.forEach(([lw, rh, tom, inc]) => {
+        const lh = ch * rh;
+        ctx.save(); ctx.translate(xx, base);
+        if (inc) { ctx.translate(lw, 0); ctx.rotate(-inc); ctx.translate(-lw, 0); }
+        ctx.beginPath(); ctx.rect(0, -lh, lw, lh);
+        ctx.fillStyle = TONS[tom]; ctx.fill(); ctx.strokeStyle = CONTORNO; ctx.lineWidth = 1; ctx.stroke();
+        ctx.restore();
+        xx += lw + 1;
+      });
+      if (k === 0) {                                            // vaso na prateleira de cima
+        const vx = x + w - 26;
+        ret(ctx, vx, base - 13, 14, 13, 2, CLARO, 1.2);
+        ctx.fillStyle = '#9A9A9A'; ctx.strokeStyle = CONTORNO; ctx.lineWidth = 1;
+        [[-4, -0.5], [0, 0], [4, 0.5]].forEach(([dx, rot]) => {
+          ctx.beginPath(); ctx.ellipse(vx + 7 + dx, base - 21, 3, 8, rot, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+        });
+      }
+    });
+  }
+  function mesa(ctx, m) {
+    const { x, y, w, h } = m;
+    // cadeiras (encosto, assento e perna da frente)
+    ret(ctx, x + 2, y + 8, 7, h - 8, 2, CLARO, 1.4);
+    ret(ctx, x + 2, y + 50, 34, 7, 2, MEDIO, 1.4);
+    ret(ctx, x + 29, y + 57, 6, h - 57, 1, CLARO, 1.4);
+    ret(ctx, x + w - 9, y + 8, 7, h - 8, 2, CLARO, 1.4);
+    ret(ctx, x + w - 36, y + 50, 34, 7, 2, MEDIO, 1.4);
+    ret(ctx, x + w - 35, y + 57, 6, h - 57, 1, CLARO, 1.4);
+    // mesa
+    ret(ctx, x + 40, y + 35, 7, h - 35, 1, MEDIO, 1.4);
+    ret(ctx, x + w - 47, y + 35, 7, h - 35, 1, MEDIO, 1.4);
+    ret(ctx, x + 28, y + 26, w - 56, 9, 2, MEDIO, 1.6);
+    // vaso
+    const vx = x + w - 66;
+    ret(ctx, vx, y + 12, 13, 14, 3, CLARO, 1.2);
+    ctx.fillStyle = '#9A9A9A'; ctx.strokeStyle = CONTORNO; ctx.lineWidth = 1;
+    [[-4, -0.5], [0, 0], [4, 0.5]].forEach(([dx, rot]) => {
+      ctx.beginPath(); ctx.ellipse(vx + 6.5 + dx, y + 4, 3, 8, rot, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    });
+  }
+  const DESENHO = { sofa, estante, mesa };
+
+  function antena(ctx, p, rotulo) {
+    ctx.fillStyle = PRETO;
+    ctx.beginPath(); ctx.moveTo(p.x - 9, p.y - 22); ctx.lineTo(p.x + 9, p.y - 22); ctx.lineTo(p.x, p.y - 8); ctx.closePath(); ctx.fill();
+    ctx.fillRect(p.x - 1.5, p.y - 14, 3, 18);
+    ctx.font = '600 15px Inter'; ctx.textAlign = 'center'; ctx.fillText(rotulo, p.x, p.y + 22);
+  }
+  function pessoaDesenho(ctx, p, balanco) {
+    ctx.fillStyle = PRETO; ctx.strokeStyle = PRETO; ctx.lineCap = 'round';
+    ctx.lineWidth = 6.5;                                        // pernas
+    ctx.beginPath(); ctx.moveTo(p.x - 3.5, p.y + 8); ctx.lineTo(p.x - 3.5 + balanco, p.y + 30); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(p.x + 3.5, p.y + 8); ctx.lineTo(p.x + 3.5 - balanco, p.y + 30); ctx.stroke();
+    ctx.lineWidth = 5;                                          // braços
+    ctx.beginPath(); ctx.moveTo(p.x - 8, p.y - 10); ctx.lineTo(p.x - 12 - balanco * .7, p.y + 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(p.x + 8, p.y - 10); ctx.lineTo(p.x + 12 + balanco * .7, p.y + 7); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(p.x - 8, p.y - 15, 16, 25, 6); ctx.fill();   // tronco
+    ctx.beginPath(); ctx.arc(p.x, p.y - 25, 8.5, 0, 2 * Math.PI); ctx.fill();  // cabeça
+  }
+  // cada trecho é desenhado separado, com os traços andando do início para o fim
+  function caminho(ctx, pts, cor, larg, traco, t) {
+    ctx.save(); ctx.strokeStyle = cor; ctx.lineWidth = larg; ctx.lineCap = 'butt';
+    ctx.setLineDash(traco); ctx.lineDashOffset = -VEL * t;
+    for (let k = 1; k < pts.length; k++) {
+      ctx.beginPath(); ctx.moveTo(pts[k - 1].x, pts[k - 1].y); ctx.lineTo(pts[k].x, pts[k].y); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // desenha só o trecho já percorrido pelo pulso (s, em px); na ponta, um ponto mostra a frente da onda
+  function caminhoParcial(ctx, pts, cor, larg, traco, t, s, corPonta) {
+    let total = 0;
+    for (let k = 1; k < pts.length; k++) total += dist(pts[k - 1], pts[k]);
+    if (s >= total) { caminho(ctx, pts, cor, larg, traco, t); return; }
+    if (s <= 0) return;
+    const parc = [pts[0]]; let resto = s;
+    for (let k = 1; k < pts.length && resto > 0; k++) {
+      const d = dist(pts[k - 1], pts[k]);
+      if (resto >= d) { parc.push(pts[k]); resto -= d; }
+      else { const u = resto / d; parc.push({ x: pts[k - 1].x + u * (pts[k].x - pts[k - 1].x), y: pts[k - 1].y + u * (pts[k].y - pts[k - 1].y) }); resto = 0; }
+    }
+    caminho(ctx, parc, cor, larg, traco, t);
+    const p = parc[parc.length - 1];
+    ctx.fillStyle = corPonta; ctx.strokeStyle = PRETO; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+  }
+  // frente de onda que sai de um refletor quando o pulso o atinge
+  function ecoRefletor(ctx, g, ponto) {
+    const d1 = dist(TX, ponto), r = percorrido(g) - d1;
+    if (r <= 0 || r > 110) return;
+    ctx.strokeStyle = `rgba(10,10,10,${0.35 * (1 - r / 110)})`; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(ponto.x, ponto.y, r, 0, 2 * Math.PI); ctx.stroke();
+  }
+  function desenharSala(t) {
+    const { ctx, w, h } = S;
+    ctx.clearRect(0, 0, w, h);
+    // ondas saindo do Tx
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+    for (let k = 0; k < 5; k++) {
+      const r = ((t * V_ONDA + k * 150) % 750);
+      ctx.strokeStyle = `rgba(10,10,10,${0.08 * (1 - r / 750)})`; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(TX.x, TX.y, r, 0, 2 * Math.PI); ctx.stroke();
+    }
+    // o primeiro pulso de cada passo, mais escuro, é o que vai desenhando os caminhos
+    const inicios = [...new Set(Object.values(revela).filter(v => v !== null))];
+    inicios.forEach(t0p => {
+      const r = (t - t0p) * V_ONDA;
+      if (r <= 0 || r > 760) return;
+      ctx.strokeStyle = `rgba(10,10,10,${0.5 * (1 - r / 760)})`; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(TX.x, TX.y, r, 0, 2 * Math.PI); ctx.stroke();
+    });
+    if (passo >= 2) MOVEIS.forEach(m => ecoRefletor(ctx, 'moveis', m.ref));
+    if (passo >= 3) ecoRefletor(ctx, 'pessoa', centroPessoa());
+    ctx.restore();
+    // caminhos, todos tracejados e andando do Tx para o Rx
+    if (passo >= 2) MOVEIS.forEach(m => caminhoParcial(ctx, [TX, m.ref, RX], 'rgba(10,10,10,.42)', 1.8, [7, 7], t, percorrido('moveis'), '#FFFFFF'));
+    caminhoParcial(ctx, [TX, RX], 'rgba(10,10,10,.7)', 2.2, [10, 8], t, percorrido('direto'), '#FFFFFF');
+    if (passo >= 3) caminhoParcial(ctx, [TX, centroPessoa(), RX], AMARELO, 4.5, [13, 9], t, percorrido('pessoa'), AMARELO);
+    // móveis
+    if (passo >= 2) MOVEIS.forEach(m => DESENHO[m.tipo](ctx, m));
+    // pessoa
+    if (passo >= 3) {
+      if (passo === 4) {   // trilha do movimento
+        ctx.save(); ctx.strokeStyle = 'rgba(10,10,10,.25)'; ctx.setLineDash([3, 5]); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(PESSOA_X0 - 112, PESSOA_Y + 38); ctx.lineTo(PESSOA_X0 + 112, PESSOA_Y + 38); ctx.stroke(); ctx.restore();
+      }
+      pessoaDesenho(ctx, pessoa, passo === 4 ? 7 * Math.sin(2 * Math.PI * 1.6 * tAnda) : 0);
+    }
+    antena(ctx, TX, 'Tx'); antena(ctx, RX, 'Rx');
+  }
+
+  /* ---------------- osciloscópio */
+  const JANELA = 6;            // segundos visíveis
+  const hist = [];             // {t, v}
+  const marcas = [];           // {t, n}
+  function desenharOsc(t) {
+    const { ctx, w, h } = O;
+    const m = { l: 44, r: 14, t: 16, b: 30 };
+    const pw = w - m.l - m.r, ph = h - m.t - m.b;
+    const ymax = 2.8;
+    ctx.clearRect(0, 0, w, h);
+    // grade
+    ctx.strokeStyle = 'rgba(10,10,10,.10)'; ctx.lineWidth = 1;
+    for (let k = 0; k <= 4; k++) { const y = m.t + ph * k / 4; ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(m.l + pw, y); ctx.stroke(); }
+    for (let k = 0; k <= 6; k++) { const x = m.l + pw * k / 6; ctx.beginPath(); ctx.moveTo(x, m.t); ctx.lineTo(x, m.t + ph); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(10,10,10,.55)'; ctx.font = '400 12px Inter'; ctx.textAlign = 'right';
+    ctx.fillText('|H|', m.l - 8, m.t + 10);
+    ctx.textAlign = 'center'; ctx.fillText('tempo →', m.l + pw / 2, h - 9);
+    const x = tt => m.l + pw * (1 - (t - tt) / JANELA);
+    const y = v => m.t + ph * (1 - v / ymax);
+    // marcas de passo
+    marcas.forEach(k => {
+      if (t - k.t > JANELA) return;
+      ctx.save(); ctx.strokeStyle = 'rgba(10,10,10,.35)'; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(x(k.t), m.t); ctx.lineTo(x(k.t), m.t + ph); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = PRETO; ctx.font = '600 12px Inter'; ctx.textAlign = 'left'; ctx.fillText(String(k.n), x(k.t) + 5, m.t + 14);
+    });
+    // traço
+    ctx.save(); ctx.beginPath(); ctx.rect(m.l, m.t, pw, ph); ctx.clip();
+    ctx.strokeStyle = PRETO; ctx.lineWidth = 2.2; ctx.beginPath();
+    hist.forEach((s, k) => { const px = x(s.t), py = y(s.v); if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+    ctx.stroke(); ctx.restore();
+    // ponto atual
+    if (hist.length) { const s = hist[hist.length - 1]; ctx.fillStyle = AMARELO; ctx.strokeStyle = PRETO; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x(s.t), y(s.v), 5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+  }
+
+  /* ---------------- laço */
+  let t0 = performance.now(), ultimo = 0;
+  function quadro() {
+    const t = (performance.now() - t0) / 1000, dt = Math.min(0.05, t - ultimo); ultimo = t;
+    agoraS = t;
+    if (passo === 4) { tAnda += dt; pessoa.x = PESSOA_X0 + 100 * Math.sin(tAnda * 1.5); }
+    const v = canalH() + (Math.random() - 0.5) * 0.02;
+    hist.push({ t, v });
+    while (hist.length && t - hist[0].t > JANELA + 0.5) hist.shift();
+    desenharSala(t); desenharOsc(t);
+    requestAnimationFrame(quadro);
+  }
+  Passos.registrar(4, n => {
+    const agora = (performance.now() - t0) / 1000;
+    if (n !== passo || !marcas.length) marcas.push({ t: agora, n });
+    passo = n;
+    if (n < 4) { pessoa.x = PESSOA_X0; tAnda = 0; }
+    if (revela.direto === null) revela.direto = agora + 0.35;   // o 1º pulso sai logo depois que o slide aparece
+    revela.moveis = n >= 2 ? (revela.moveis === null ? agora : revela.moveis) : null;
+    revela.pessoa = n >= 3 ? (revela.pessoa === null ? agora : revela.pessoa) : null;
+  });
+  requestAnimationFrame(quadro);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>14 · Características e ambiguidades</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  .painel { display: flex; gap: 72px; padding-top: 26px; }
+  .esp { width: 508px; }
+  .esp .nome { font: 600 17px/1 var(--sans); margin-bottom: 30px; }
+  .quadro { position: relative; width: 508px; height: 262px; border: 1.5px solid var(--preto); }
+  .quadro img, .quadro svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .quadro svg { overflow: visible; }
+  .eixo { display: flex; justify-content: space-between; font: 400 12px var(--sans); color: var(--tinta-2); margin-top: 5px; }
+  .texto { flex: 1; }
+  .caracs { list-style: none; margin: 0 0 18px; padding: 0; }
+  .caracs li { font: 500 17px/1 var(--sans); padding: 8px 0 8px 14px; border-left: 3px solid var(--linha); color: var(--tinta-3); }
+  .caracs li.on { border-left: 6px solid var(--amarelo); padding-left: 11px; color: var(--preto); font-weight: 600; }
+  #explica { margin-top: 14px; }
+  #explica p { font-size: 18px; margin-bottom: 4px; }
+  #explica p.menor { font-size: 16px; color: var(--tinta-2); }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Fundamentos</span><h2>Características e ambiguidades</h2></header>
+
+  <section class="conteudo">
+    <div class="painel" id="painel"></div>
+    <div id="explica"></div>
+  </section>
+
+  <nav class="controles">
+    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+    <button class="btn" data-passo="1">1 · Força</button>
+    <button class="btn" data-passo="2">2 · Largura</button>
+    <button class="btn" data-passo="3">3 · Duração</button>
+    <button class="btn" data-passo="4">4 · Ritmo</button>
+    <button class="btn" data-passo="5">5 · Direção</button>
+    <button class="btn" data-passo="6">6 · Sentar × levantar</button>
+    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+  </nav>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="nota">Gravações reais da sessão 91, mesma escala de cores · <span class="pag"></span></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script src="assets/dados/espectrogramas.js"></script>
+<script>
+(function () {
+  'use strict';
+  const META = window.ESPECTROGRAMAS.clips;
+  const NOMES = ['Força', 'Largura', 'Duração', 'Ritmo', 'Direção', 'Sentar × levantar'];
+  // Valores das anotações medidos nos próprios espectrogramas (limiar de energia comum).
+  const PASSOS = {
+    1: { texto: '<p>A <b>energia</b> mostra quanto do corpo se move. O pico de “andar” é cerca de <span class="marca">20 dB (100 vezes)</span> mais forte que o de “acenar”, que move só o braço.</p>',
+         paineis: [{ clip: 'act_91_2', nome: 'andar' }, { clip: 'act_91_5', nome: 'acenar' }] },
+    2: { texto: '<p>A <b>largura</b> da faixa de frequências mostra a variedade de velocidades. “Andar” ocupa de −49 a +10 Hz; “girar”, de −16 a +16 Hz.</p>',
+         paineis: [{ clip: 'act_91_2', nome: 'andar', faixaF: [-48.8, 9.8] }, { clip: 'act_91_3', nome: 'girar', faixaF: [-15.6, 15.6] }] },
+    3: { texto: '<p>A <b>duração</b>: “sentar” é uma transição de pouco mais de 1 s; “andar” ocupa a gravação inteira.</p>',
+         paineis: [{ clip: 'act_91_17', nome: 'sentar', faixaT: [0.13, 1.5] }, { clip: 'act_91_2', nome: 'andar', faixaT: [0.13, 2.86] }] },
+    4: { texto: '<p>O <b>ritmo</b>: em “pular”, a energia sobe e desce a cada salto, e o padrão se repete ao longo da gravação.</p>',
+         paineis: [{ clip: 'act_91_13', nome: 'pular', picos: [0.29, 0.59, 1.02, 1.44, 2.02, 2.46] }, { clip: 'act_91_3', nome: 'girar (sem ritmo marcado)' }] },
+    5: { texto: '<p>A <b>direção</b>: frequências positivas indicam que o caminho encurta; negativas, que ele aumenta. Em “pegar objeto”, o tronco vai e volta: <span class="marca">primeiro predominam frequências negativas, depois positivas</span>.</p>',
+         paineis: [{ clip: 'act_91_25', nome: 'pegar objeto', regioes: [[0.6, 1.25, '−'], [1.4, 2.1, '+']] }, { clip: 'act_91_2', nome: 'andar (caminho aumentando)', regioes: [[1.0, 2.6, '−']] }] },
+    6: { texto: '<p>“Sentar” e “levantar” são <b>o mesmo movimento em sentidos opostos</b>. Só a direção os separaria, mas nos dados os espectrogramas ficam parecidos (curtos, fracos e perto de 0 Hz), e <span class="marca">as duas atividades se confundem</span>.</p>',
+         paineis: [{ clip: 'act_91_17', nome: 'sentar' }, { clip: 'act_91_18', nome: 'levantar' }] },
+  };
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, at, pai) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); pai.appendChild(e); return e; };
+  const txt = (x, y, s, at, pai) => { const e = el('text', Object.assign({ x, y }, at), pai); e.textContent = s; return e; };
+
+
+  function painel(p) {
+    const m = META[p.clip], W = 344, H = 206;
+    const x = t => (t - m.t0) / (m.t1 - m.t0) * W, y = f => (1 - (f - m.f0) / (m.f1 - m.f0)) * H;
+    const d = document.createElement('div'); d.className = 'esp';
+    d.innerHTML = `<div class="nome">${p.nome}</div><div class="quadro"><img src="assets/img/espectrogramas/${p.clip}.png" alt="Espectrograma de ${p.nome}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"></svg></div>
+      <div class="eixo"><span>0 s</span><span>tempo</span><span>3 s</span></div>`;
+    const s = d.querySelector('svg');
+    el('line', { x1: 0, y1: y(0), x2: W, y2: y(0), stroke: 'rgba(10,10,10,.35)', 'stroke-dasharray': '3 3' }, s);
+    const halo = { stroke: '#FFFFFF', 'stroke-width': 4, 'paint-order': 'stroke', 'stroke-linejoin': 'round' };
+    txt(5, y(0) - 5, '0 Hz', Object.assign({ 'font-size': 11, fill: 'rgba(10,10,10,.75)' }, halo), s);
+    if (p.faixaF) {   // chave vertical com a faixa de frequência
+      const [a, b] = p.faixaF;
+      el('rect', { x: 0, y: y(b), width: W, height: y(a) - y(b), fill: 'none', stroke: '#0A0A0A', 'stroke-width': 1.6, 'stroke-dasharray': '5 4' }, s);
+      txt(W - 5, y(b) - 5, (b > 0 ? '+' : '') + Math.round(b) + ' Hz', Object.assign({ 'font-size': 12.5, 'font-weight': 700, 'text-anchor': 'end' }, halo), s);
+      txt(W - 5, y(a) + 15, '−' + Math.abs(Math.round(a)) + ' Hz', Object.assign({ 'font-size': 12.5, 'font-weight': 700, 'text-anchor': 'end' }, halo), s);
+    }
+    if (p.faixaT) {   // chave horizontal com a duração
+      const [a, b] = p.faixaT;
+      el('path', { d: `M${x(a)} -6 v-6 H${x(b)} v6`, fill: 'none', stroke: '#0A0A0A', 'stroke-width': 2 }, s);
+      txt((x(a) + x(b)) / 2, -18, (b - a).toFixed(1).replace('.', ',') + ' s', { 'font-size': 13, 'font-weight': 700, 'text-anchor': 'middle' }, s);
+    }
+    if (p.picos) p.picos.forEach(t => {
+      el('path', { d: `M${x(t)} -4 l-6 -10 h12 z`, fill: '#FCBC00', stroke: '#0A0A0A', 'stroke-width': 1.2 }, s);
+      el('line', { x1: x(t), y1: 0, x2: x(t), y2: H, stroke: 'rgba(10,10,10,.35)', 'stroke-dasharray': '2 4' }, s);
+    });
+    if (p.regioes) p.regioes.forEach(([a, b, sinal]) => {
+      el('rect', { x: x(a), y: 0, width: x(b) - x(a), height: H, fill: 'none', stroke: '#0A0A0A', 'stroke-width': 1.4, 'stroke-dasharray': '5 4' }, s);
+      el('rect', { x: (x(a) + x(b)) / 2 - 13, y: -30, width: 26, height: 22, fill: '#FCBC00', stroke: '#0A0A0A', 'stroke-width': 1.2 }, s);
+      txt((x(a) + x(b)) / 2, -13, sinal, { 'font-size': 17, 'font-weight': 700, 'text-anchor': 'middle' }, s);
+    });
+    return d;
+  }
+  Passos.registrar(6, n => {
+    const P = PASSOS[n], alvo = document.getElementById('painel');
+    alvo.textContent = ''; P.paineis.forEach(p => alvo.appendChild(painel(p)));
+    document.getElementById('explica').innerHTML = P.texto;
+  });
+})();
+</script>
+</body>
+</html>

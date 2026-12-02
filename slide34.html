@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>34 · Roteiro</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  .roteiro { list-style: none; margin: 0; padding: 0; }
+  .roteiro li { display: grid; grid-template-columns: 70px 1fr 150px; align-items: center; column-gap: 18px;
+                padding: 12px 0 12px 22px; border-bottom: 1px solid var(--linha); position: relative;
+                opacity: 0; transform: translateY(8px); transition: opacity .5s ease, transform .5s ease; }
+  .roteiro li.mostra { opacity: 1; transform: none; }
+  .roteiro .n { font: 500 44px/1 var(--serifa); }
+  .roteiro .titulo { font: 500 27px/1.15 var(--serifa); }
+  .roteiro .desc { font: 400 16px/1.4 var(--sans); color: var(--tinta-2); margin-top: 4px; }
+  .roteiro .estado { font: 600 13px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; text-align: right; }
+  .roteiro li.feito .n, .roteiro li.feito .titulo { color: var(--tinta-3); }
+  .roteiro li.agora::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 8px; background: var(--amarelo); }
+  .roteiro li.agora .estado span { background: var(--amarelo); padding: 6px 10px; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Roteiro</span><h2>Roteiro da apresentação</h2></header>
+
+  <section class="conteudo" style="top:150px">
+    <ol class="roteiro">
+      <li class="feito"><span class="n">1</span>
+        <div><div class="titulo">Motivação</div></div>
+        <span class="estado">✓ visto</span></li>
+      <li class="feito"><span class="n">2</span>
+        <div><div class="titulo">Fundamentos</div></div>
+        <span class="estado">✓ visto</span></li>
+      <li class="feito"><span class="n">3</span>
+        <div><div class="titulo">Materiais e métodos</div></div>
+        <span class="estado">✓ visto</span></li>
+      <li class="feito"><span class="n">4</span>
+        <div><div class="titulo">Resultados</div></div>
+        <span class="estado">✓ visto</span></li>
+      <li class="agora"><span class="n">5</span>
+        <div><div class="titulo">Conclusões</div></div>
+        <span class="estado"><span>a seguir</span></span></li>
+    </ol>
+  </section>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script>
+  // os itens aparecem um após o outro
+  document.querySelectorAll('.roteiro li').forEach((li, k) => setTimeout(() => li.classList.add('mostra'), 250 + 140 * k));
+</script>
+</body>
+</html>

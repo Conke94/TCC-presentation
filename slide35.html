@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>35 · Conclusões</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  .perg { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .perg > div { border-top: 5px solid var(--preto); padding-top: 12px; }
+  .q { font: italic 400 21px/1.3 var(--serifa); margin-bottom: 10px; }
+  .r { font: 500 30px/1.1 var(--serifa); margin-bottom: 10px; }
+  .r span { background: var(--amarelo); padding: 0 6px; }
+  .perg p { font-size: 16.5px; margin-bottom: 8px; }
+  .contrib { margin-top: 18px; border-left: 8px solid var(--amarelo); padding: 4px 0 4px 16px; }
+  .contrib .rotulo { margin-bottom: 6px; display: block; }
+  .contrib ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 30px; }
+  .contrib li { font: 400 16px/1.35 var(--sans); padding-left: 14px; position: relative; }
+  .contrib li::before { content: "—"; position: absolute; left: 0; }
+  [data-de] { opacity: 0; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Conclusões</span><h2>Respostas às duas perguntas do trabalho</h2></header>
+
+  <section class="conteudo">
+    <div class="perg">
+      <div data-de="1">
+        <div class="q">O sinal Wi-Fi tem estrutura para agrupar gravações da mesma atividade sem rótulos?</div>
+        <div class="r"><span>Em parte.</span></div>
+        <p>ARI 0,428 e NMI 0,557 com padronização por sessão, UMAP e consenso; o ganho se manteve com salas e sessões fora do ajuste.</p>
+        <p>Acenar e sem movimento formam grupos bem definidos; sentar e levantar, girar e pular ficam sobrepostos.</p>
+      </div>
+      <div data-de="2">
+        <div class="q">Isso se mantém com várias pessoas na sala?</div>
+        <div class="r"><span>Não, com agrupamento direto.</span></div>
+        <p>ARI de no máximo 0,143: as atividades mais fortes, como caminhar, mascaram as demais.</p>
+        <p>A separação cega piorou a mistura, embora os oráculos mostrem que há informação espacial para separar.</p>
+      </div>
+    </div>
+    <div class="contrib" data-de="3">
+      <span class="rotulo">Contribuições</span>
+      <ul>
+        <li>fluxo completo e reprodutível de agrupamento sem rótulos no WiMANS</li>
+        <li>pré-processamento com razão de CSI em relação a uma antena virtual</li>
+        <li>protocolo de separação com misturas de resposta conhecida e limites superiores</li>
+        <li>análise de por que as medidas internas não escolhem as atividades e do mascaramento com várias pessoas</li>
+      </ul>
+    </div>
+  </section>
+
+  <nav class="controles">
+    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+    <button class="btn" data-passo="1">1 · Uma pessoa</button>
+    <button class="btn" data-passo="2">2 · Várias pessoas</button>
+    <button class="btn" data-passo="3">3 · Contribuições</button>
+    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+  </nav>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script src="assets/graficos.js"></script>
+<script>Passos.registrar(3, n => G.marcarPassos(n));</script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>25 · Resultados da separação</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  #barras { width: 660px; height: 400px; }
+  .dir { flex: 1; }
+  .dir p { font-size: 17px; }
+  .msg { font: 500 24px/1.2 var(--serifa); margin: 0 0 12px; min-height: 58px; }
+  .causas { list-style: none; margin: 0; padding: 0; }
+  .causas li { font: 400 15.5px/1.35 var(--sans); padding-left: 16px; position: relative; margin-bottom: 8px; }
+  .causas li::before { content: ""; position: absolute; left: 0; top: 7px; width: 8px; height: 8px; background: var(--amarelo); }
+  .causas b { font-weight: 700; }
+  #dim { width: 360px; height: 150px; }
+  [data-de] { opacity: 0; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Resultados</span><h2>Fase 1: os métodos cegos pioram a mistura</h2></header>
+
+  <section class="conteudo">
+    <div class="colunas" style="gap:36px">
+      <div><div class="rotulo" style="margin-bottom:6px">SI-SDR média, misturas com duas fontes (dB)</div><svg id="barras" viewBox="0 0 660 400"></svg></div>
+      <div class="dir">
+        <div class="msg" id="msg"></div>
+        <div data-de="5">
+          <ul class="causas">
+            <li><b>61% a 89%</b> da energia de uma fonte cai no subespaço da outra: as pessoas ocupam direções parecidas.</li>
+            <li>Só <b>0% a 10%</b> das regiões tempo-frequência têm uma fonte dominante (&gt; 70% da energia).</li>
+            <li>Gravações de <b>3 s</b>: poucas amostras para estimar covariâncias de alta dimensão; métodos limitados a <b>60</b> dimensões.</li>
+          </ul>
+          <div class="rotulo" style="margin:6px 0 4px">Oráculo × dimensões retidas (duas fontes)</div>
+          <svg id="dim" viewBox="0 0 360 150"></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="controles">
+    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+    <button class="btn" data-passo="1">1 · Mistura</button>
+    <button class="btn" data-passo="2">2 · Limites superiores</button>
+    <button class="btn" data-passo="3">3 · EM com ajuda</button>
+    <button class="btn" data-passo="4">4 · Métodos cegos</button>
+    <button class="btn" data-passo="5">5 · Por quê</button>
+    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+    <span class="nota" style="margin-left:auto">Tabela 5 e Figura 17 do TCC</span>
+  </nav>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script src="assets/graficos.js"></script>
+<script>
+(function () {
+  'use strict';
+  const svg = document.getElementById('barras');
+  const ITENS = [
+    { rotulo: 'Oráculo espacial (270 dim.)', valor: 15.5 },
+    { rotulo: 'EM com início informado', valor: 6.7 },
+    { rotulo: 'Oráculo espacial (60 dim.)', valor: 5.9 },
+    { rotulo: 'Máscara ideal', valor: 3.1 },
+    { rotulo: 'Mistura sem separação', valor: -0.5, destaque: true },
+    { rotulo: 'EM cego', valor: -7.7 },
+    { rotulo: 'Diagonalização conjunta', valor: -7.8 },
+  ];
+  const B = G.barrasH(svg, ITENS, { x0: 262, y0: 24, larg: 350, alt: 36, esp: 16, min: -10, max: 17, casas: 1, zero: 0 });
+  // linha de referência da mistura
+  const ref = G.el(svg, 'g', { opacity: 0 });
+  G.el(ref, 'line', { x1: B.x(-0.5), x2: B.x(-0.5), y1: 12, y2: 380, stroke: G.PRETO, 'stroke-width': 1.4, 'stroke-dasharray': '5 4' });
+  G.el(ref, 'text', { x: B.x(-0.5) - 6, y: 392, 'text-anchor': 'end', 'font-size': 12, fill: G.TINTA2 }, 'mistura: −0,5 dB');
+  G.el(svg, 'text', { x: B.x(0), y: 394, 'text-anchor': 'middle', 'font-size': 12, fill: G.TINTA2 }, '');
+  const MSG = {
+    1: 'A mistura sem separação é a régua: −0,5 dB.',
+    2: 'Com as covariâncias verdadeiras, a separação chega a 15,5 dB: <span class="marca">há informação espacial</span>.',
+    3: 'O EM de posto completo funciona quando começa perto da resposta (6,7 dB).',
+    4: 'Sem ajuda, os dois métodos ficam <b>abaixo da mistura</b> (−7,7 e −7,8 dB). Com três fontes, o mesmo: −11,1 e −11,3 contra −4,0 dB.',
+    5: 'Por que os métodos cegos falharam:',
+  };
+  const VIS = { 1: [4], 2: [0, 2, 3, 4], 3: [0, 1, 2, 3, 4], 4: [0, 1, 2, 3, 4, 5, 6], 5: [0, 1, 2, 3, 4, 5, 6] };
+  // os métodos cegos em preto (piores que a mistura)
+  B.els[5].r.setAttribute('fill', G.PRETO); B.els[6].r.setAttribute('fill', G.PRETO);
+
+  // gráfico pequeno: oráculo em função das dimensões
+  const d = document.getElementById('dim');
+  const DIM = [12, 24, 60, 120, 270], V = [-1.4, 0.4, 5.9, 10.3, 15.5];
+  const X = k => 40 + k / (DIM.length - 1) * 300, Y = v => 128 - (v + 4) / 21 * 116;
+  G.el(d, 'line', { x1: 40, x2: 340, y1: Y(-0.5), y2: Y(-0.5), stroke: G.TINTA3, 'stroke-dasharray': '4 4' });
+  G.el(d, 'text', { x: 344, y: Y(-0.5) + 4, 'font-size': 11, fill: G.TINTA2 }, '');
+  G.el(d, 'polyline', { points: V.map((v, k) => X(k) + ',' + Y(v)).join(' '), fill: 'none', stroke: G.PRETO, 'stroke-width': 2.2 });
+  V.forEach((v, k) => {
+    G.el(d, 'circle', { cx: X(k), cy: Y(v), r: 5, fill: DIM[k] === 60 ? G.AMARELO : '#fff', stroke: G.PRETO, 'stroke-width': 1.4 });
+    G.el(d, 'text', { x: X(k), y: Y(v) - 10, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600 }, G.fmt(v, 1));
+    G.el(d, 'text', { x: X(k), y: 146, 'text-anchor': 'middle', 'font-size': 12, fill: G.TINTA2 }, DIM[k]);
+  });
+  G.el(d, 'text', { x: 4, y: Y(-0.5) + 4, 'font-size': 11, fill: G.TINTA2 }, 'mist.');
+
+  Passos.registrar(5, n => {
+    B.mostrar(VIS[n]);
+    ref.setAttribute('opacity', n >= 2 ? 1 : 0);
+    document.getElementById('msg').innerHTML = MSG[n];
+    G.marcarPassos(n);
+  });
+})();
+</script>
+</body>
+</html>

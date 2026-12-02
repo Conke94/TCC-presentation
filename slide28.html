@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>28 · Sensibilidade à inicialização</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  #faixa { width: 1088px; height: 200px; }
+  #disp { width: 420px; height: 200px; }
+  .baixo { display: flex; gap: 40px; margin-top: 12px; }
+  .msg { font: 500 24px/1.25 var(--serifa); flex: 1; }
+  .msg p { font: 400 17px/1.45 var(--sans); margin-top: 10px; }
+  [data-de] { opacity: 0; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Resultados</span><h2>O resultado depende da semente</h2></header>
+
+  <section class="conteudo">
+    <div class="rotulo">ARI de cada execução (PCA 90% + GMM completa, k = 9)</div>
+    <svg id="faixa" viewBox="0 0 1088 200"></svg>
+    <div class="baixo">
+      <div class="msg" id="msg"></div>
+      <div data-de="4"><div class="rotulo" style="margin-bottom:4px">Verossimilhança × ARI</div><svg id="disp" viewBox="0 0 420 200"></svg></div>
+    </div>
+  </section>
+
+  <nav class="controles">
+    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+    <button class="btn" data-passo="1">1 · A melhor execução</button>
+    <button class="btn" data-passo="2">2 · As 20 execuções</button>
+    <button class="btn" data-passo="3">3 · Média e desvio</button>
+    <button class="btn" data-passo="4">4 · Maior verossimilhança</button>
+    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+    <span class="nota" style="margin-left:auto">Sementes 0 a 19 (CP5)</span>
+  </nav>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script src="assets/dados/resultados.js"></script>
+<script src="assets/graficos.js"></script>
+<script>
+(function () {
+  'use strict';
+  const SE = window.RESULTADOS.sementes, svg = document.getElementById('faixa');
+  const ari = SE.ari, n = ari.length;
+  const media = ari.reduce((a, b) => a + b, 0) / n, dp = Math.sqrt(ari.reduce((s, v) => s + (v - media) ** 2, 0) / (n - 1));
+  const X = v => 60 + (v - 0.28) / 0.10 * 960;
+  G.el(svg, 'line', { x1: 60, x2: 1020, y1: 150, y2: 150, stroke: G.PRETO, 'stroke-width': 1.4 });
+  [0.28, 0.30, 0.32, 0.34, 0.36, 0.38].forEach(v => {
+    G.el(svg, 'line', { x1: X(v), x2: X(v), y1: 150, y2: 156, stroke: G.PRETO });
+    G.el(svg, 'text', { x: X(v), y: 174, 'text-anchor': 'middle', 'font-size': 13, fill: G.TINTA2 }, G.fmt(v, 2));
+  });
+  const banda = G.el(svg, 'g', { opacity: 0 });
+  G.el(banda, 'rect', { x: X(media - dp), y: 40, width: X(media + dp) - X(media - dp), height: 110, fill: 'rgba(252,188,0,.22)' });
+  G.el(banda, 'line', { x1: X(media), x2: X(media), y1: 34, y2: 150, stroke: G.PRETO, 'stroke-width': 2 });
+  G.el(banda, 'text', { x: X(media), y: 26, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 600 }, 'média ' + G.fmt(media, 3) + ' ± ' + G.fmt(dp, 3));
+  // pontos empilhados para não se sobreporem
+  const ordem = ari.map((v, i) => i).sort((a, b) => ari[a] - ari[b]);
+  const alturas = {}; const pos = [];
+  ordem.forEach(i => { const c = Math.round(X(ari[i]) / 18); alturas[c] = (alturas[c] || 0) + 1; pos[i] = 150 - 14 - (alturas[c] - 1) * 20; });
+  const iMax = ari.indexOf(Math.max(...ari)), iLL = SE.ll.indexOf(Math.max(...SE.ll));
+  const pontos = ari.map((v, i) => G.el(svg, 'circle', { cx: X(v), cy: pos[i], r: 8, fill: '#fff', stroke: G.PRETO, 'stroke-width': 1.6, opacity: 0 }));
+  const rotMax = G.el(svg, 'text', { x: X(ari[iMax]), y: pos[iMax] - 16, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 600, opacity: 0 }, 'melhor: ' + G.fmt(ari[iMax], 3));
+  const rotLL = G.el(svg, 'text', { x: X(ari[iLL]), y: 194, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 600, opacity: 0 }, 'maior verossimilhança: ' + G.fmt(ari[iLL], 3));
+  const rotFaixa = G.el(svg, 'text', { x: 60, y: 194, 'font-size': 13, fill: G.TINTA2, opacity: 0 }, `de ${G.fmt(Math.min(...ari), 3)} a ${G.fmt(Math.max(...ari), 3)}`);
+
+  // dispersão verossimilhança × ARI
+  const d = document.getElementById('disp');
+  const ll = SE.ll, lmin = Math.min(...ll), lmax = Math.max(...ll);
+  const XD = v => 50 + (v - lmin) / (lmax - lmin) * 340, YD = v => 170 - (v - 0.28) / 0.1 * 150;
+  G.el(d, 'line', { x1: 50, x2: 390, y1: 170, y2: 170, stroke: G.PRETO });
+  G.el(d, 'line', { x1: 50, x2: 50, y1: 14, y2: 170, stroke: G.PRETO });
+  G.el(d, 'text', { x: 390, y: 192, 'text-anchor': 'end', 'font-size': 12, fill: G.TINTA2 }, 'log-verossimilhança média →');
+  G.el(d, 'text', { x: 56, y: 22, 'font-size': 12, fill: G.TINTA2 }, 'ARI ↑');
+  ll.forEach((v, i) => G.el(d, 'circle', { cx: XD(v), cy: YD(ari[i]), r: 6, fill: i === iLL ? G.AMARELO : '#fff', stroke: G.PRETO, 'stroke-width': 1.4 }));
+
+  const MSG = {
+    1: 'Uma única execução chegou a ARI 0,369.<p>É o número que um único teste mostraria, mas é a melhor de 20 sementes.</p>',
+    2: 'As 20 sementes vão de 0,287 a 0,369.<p>Mesmos dados e mesmo algoritmo: só o ponto de partida do EM muda.</p>',
+    3: 'Referência adotada: <span class="marca">média 0,327 ± 0,021</span>.<p>Diferenças menores que ~0,02 no ARI ficam dentro dessa variação.</p>',
+    4: 'O melhor ajuste não é o mais parecido com as atividades.<p>A execução de maior verossimilhança teve ARI 0,312: abaixo da média. Por isso o fluxo final usa o consenso das 20 execuções.</p>',
+  };
+  Passos.registrar(4, k => {
+    pontos.forEach((p, i) => { p.setAttribute('opacity', k === 1 ? (i === iMax ? 1 : 0) : 1); p.setAttribute('fill', (k === 1 && i === iMax) || (k === 4 && i === iLL) ? G.AMARELO : '#fff'); });
+    rotMax.setAttribute('opacity', k <= 2 ? 1 : 0); rotLL.setAttribute('opacity', k === 4 ? 1 : 0);
+    rotFaixa.setAttribute('opacity', k >= 2 ? 1 : 0); banda.setAttribute('opacity', k >= 3 ? 1 : 0);
+    document.getElementById('msg').innerHTML = MSG[k];
+    G.marcarPassos(k);
+  });
+})();
+</script>
+</body>
+</html>

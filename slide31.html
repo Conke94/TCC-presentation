@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>31 · Generalização</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  #halteres { width: 680px; height: 320px; }
+  .dir { flex: 1; }
+  .dir p { font-size: 17px; }
+  .aviso { border-left: 6px solid var(--amarelo); padding: 4px 0 4px 14px; font: 400 16px/1.4 var(--sans); margin-top: 8px; }
+  [data-de] { opacity: 0; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Resultados</span><h2>O ganho se mantém fora do ajuste</h2></header>
+
+  <section class="conteudo">
+    <div class="colunas" style="gap:40px">
+      <div><div class="rotulo" style="margin-bottom:6px">ARI no que ficou fora do ajuste · fluxo inicial (○) e aprimorado sem consenso (●)</div><svg id="halteres" viewBox="0 0 680 320"></svg></div>
+      <div class="dir">
+        <p data-de="1"><b>Sala excluída:</b> ajusta em duas salas e avalia na terceira. Melhora nas <b>3 salas</b>.</p>
+        <p data-de="2"><b>Sessão excluída:</b> deixa uma das 18 sessões de fora a cada vez. Melhora em <b>17 das 18</b> sessões.</p>
+        <p data-de="3"><b>Voluntário excluído</b> (só o fluxo inicial): ARI entre 0,33 e 0,39 por sala, próximo do ajuste com todos os voluntários.</p>
+        <div class="aviso" data-de="4">A padronização da sessão nova usa as gravações <b>dela</b>, sem rótulos: é uma adaptação não supervisionada, que exige um lote de gravações antes de agrupar.</div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="controles">
+    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+    <button class="btn" data-passo="1">1 · Sala</button>
+    <button class="btn" data-passo="2">2 · Sessão</button>
+    <button class="btn" data-passo="3">3 · Voluntário</button>
+    <button class="btn" data-passo="4">4 · Ressalva</button>
+    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+    <span class="nota" style="margin-left:auto">Tabela 10 do TCC</span>
+  </nav>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script src="assets/graficos.js"></script>
+<script>
+(function () {
+  'use strict';
+  const svg = document.getElementById('halteres');
+  const X = v => 200 + (v - 0.25) / 0.25 * 440;
+  [0.25, 0.30, 0.35, 0.40, 0.45, 0.50].forEach(v => {
+    G.el(svg, 'line', { x1: X(v), x2: X(v), y1: 20, y2: 270, stroke: G.LINHA });
+    G.el(svg, 'text', { x: X(v), y: 292, 'text-anchor': 'middle', 'font-size': 13, fill: G.TINTA2 }, G.fmt(v, 2));
+  });
+  G.el(svg, 'text', { x: 420, y: 314, 'text-anchor': 'middle', 'font-size': 13, fill: G.TINTA2 }, 'ARI');
+  const LIN = [
+    { rot: 'Sala excluída', a: 0.328, b: 0.382, y: 80 },
+    { rot: 'Sessão excluída', a: 0.360, b: 0.444, y: 190 },
+  ];
+  const grupos = LIN.map(l => {
+    const g = G.el(svg, 'g', { opacity: 0 });
+    G.el(g, 'text', { x: 186, y: l.y + 5, 'text-anchor': 'end', 'font-size': 17, 'font-weight': 600 }, l.rot);
+    G.el(g, 'line', { x1: X(l.a), x2: X(l.b), y1: l.y, y2: l.y, stroke: G.PRETO, 'stroke-width': 3 });
+    G.el(g, 'circle', { cx: X(l.a), cy: l.y, r: 11, fill: '#fff', stroke: G.PRETO, 'stroke-width': 2 });
+    G.el(g, 'circle', { cx: X(l.b), cy: l.y, r: 11, fill: G.AMARELO, stroke: G.PRETO, 'stroke-width': 2 });
+    G.el(g, 'text', { x: X(l.a), y: l.y - 20, 'text-anchor': 'middle', 'font-size': 15 }, G.fmt(l.a, 3));
+    G.el(g, 'text', { x: X(l.b), y: l.y - 20, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700 }, G.fmt(l.b, 3));
+    G.el(g, 'text', { x: (X(l.a) + X(l.b)) / 2, y: l.y + 32, 'text-anchor': 'middle', 'font-size': 14, fill: G.TINTA2 }, '+' + G.fmt(l.b - l.a, 3));
+    return g;
+  });
+  Passos.registrar(4, n => { grupos[0].setAttribute('opacity', 1); grupos[1].setAttribute('opacity', n >= 2 ? 1 : 0); G.marcarPassos(n); });
+})();
+</script>
+</body>
+</html>

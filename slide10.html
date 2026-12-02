@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10 · Efeito Doppler</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  .texto { width: 390px; flex: none; }
+  .texto p { font-size: 19px; }
+  .dir { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  #sala { width: 650px; height: 236px; }
+  #esp { width: 650px; height: 150px; }
+  .leituras { display: flex; gap: 34px; }
+  .leituras div { font: 400 13px/1.2 var(--sans); color: var(--tinta-2); }
+  .leituras b { display: block; font: 500 24px/1.2 var(--sans); color: var(--preto); font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .leituras .fd b { background: linear-gradient(transparent 60%, var(--amarelo) 60%); width: fit-content; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Fundamentos</span><h2>Efeito Doppler</h2></header>
+
+  <section class="conteudo">
+    <div class="colunas" style="gap:46px">
+      <div class="texto">
+        <p>Quando o corpo se move, o comprimento do caminho <i>L</i> (Tx → pessoa → Rx) muda, e a frequência recebida se desloca:</p>
+        <div class="formula">f<sub>D</sub> = −(1/λ) · d<i>L</i>/d<i>t</i></div>
+        <p>Em 5,32 GHz, 1/λ ≈ 18 m⁻¹: <span class="marca">cada 1 m/s de variação em <i>L</i> desloca ≈ 18 Hz</span>.</p>
+        <p class="menor">d<i>L</i>/d<i>t</i> não é a velocidade da pessoa. Como o caminho vai até ela e volta, ele pode variar até duas vezes mais rápido que a pessoa; perto da linha entre Tx e Rx, quase não muda.</p>
+      </div>
+      <div class="dir">
+        <div class="fig"><canvas id="sala"></canvas></div>
+        <div class="leituras">
+          <div>velocidade da pessoa<b id="lv"></b></div>
+          <div>variação do caminho<b id="ll"></b></div>
+          <div class="fd">desvio Doppler<b id="lf"></b></div>
+        </div>
+        <div class="fig"><canvas id="esp"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="controles">
+    <button class="btn" id="aprox">Aproximar da linha Tx–Rx</button>
+    <button class="btn on" id="afast">Afastar</button>
+    <button class="btn" id="parar">Parar</button>
+    <label class="deslizante">Velocidade <input type="range" id="vel" min="0.2" max="2" step="0.1" value="1"><span class="valor" id="vv"></span></label>
+  </nav>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script>
+(function () {
+  'use strict';
+  const AMARELO = '#FCBC00', PRETO = '#0A0A0A';
+  const LAMBDA = 299792458 / 5.32e9;          // m
+  const fmt = (v, d) => (v < 0 ? '−' : '') + Math.abs(v).toFixed(d).replace('.', ',');
+  // geometria (1 px = 1 cm): Tx e Rx na base, pessoa no bissetor
+  const TX = { x: 110, y: 200 }, RX = { x: 540, y: 200 }, XM = 325;
+  const YPERTO = 182, YLONGE = 30;              // limites do movimento (px)
+  let yP = 120, sentido = -1, vel = 1, parado = false;   // sentido -1: afastando da linha (para cima)
+  let S, E;
+  function preparar() { S = Palco.canvas(document.getElementById('sala')); E = Palco.canvas(document.getElementById('esp')); }
+  Palco.aoRedimensionar(preparar); preparar();
+
+  const L = y => (Math.hypot(XM - TX.x, y - TX.y) + Math.hypot(RX.x - XM, y - RX.y)) / 100;   // m
+  function estado() {
+    const v = parado ? 0 : vel;
+    const dy = 0.001, dLdy = (L(yP + dy) - L(yP - dy)) / (2 * dy) * 100;   // dL/d(px) em m por m
+    const dLdt = dLdy * sentido * v;                                      // sentido -1: y diminui, a pessoa se afasta
+    return { v, dLdt, fd: -dLdt / LAMBDA };
+  }
+  function antena(ctx, p, r) {
+    ctx.fillStyle = PRETO; ctx.beginPath(); ctx.moveTo(p.x - 9, p.y - 20); ctx.lineTo(p.x + 9, p.y - 20); ctx.lineTo(p.x, p.y - 7); ctx.closePath(); ctx.fill();
+    ctx.fillRect(p.x - 1.5, p.y - 12, 3, 16); ctx.font = '600 14px Inter'; ctx.textAlign = 'center'; ctx.fillText(r, p.x, p.y + 22);
+  }
+  function desenharSala(st) {
+    const { ctx, w, h } = S; ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(10,10,10,.3)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(TX.x, TX.y); ctx.lineTo(RX.x, RX.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(XM, YPERTO + 6); ctx.lineTo(XM, YLONGE - 10); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = AMARELO; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(TX.x, TX.y); ctx.lineTo(XM, yP); ctx.lineTo(RX.x, RX.y); ctx.stroke();
+    ctx.fillStyle = PRETO; ctx.beginPath(); ctx.arc(XM, yP - 13, 8, 0, 2 * Math.PI); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(XM - 7, yP - 3, 14, 26, 5); ctx.fill();
+    if (!parado) {   // seta do movimento
+      const dir = sentido, x0 = XM + 26, y0 = yP + 8;
+      ctx.strokeStyle = PRETO; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0, y0 + dir * 34); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x0, y0 + dir * 40); ctx.lineTo(x0 - 6, y0 + dir * 30); ctx.lineTo(x0 + 6, y0 + dir * 30); ctx.closePath(); ctx.fill();
+    }
+    antena(ctx, TX, 'Tx'); antena(ctx, RX, 'Rx');
+    ctx.font = 'italic 500 18px Fraunces, Inter, serif'; ctx.fillStyle = PRETO; ctx.textAlign = 'left';
+    ctx.fillText('L', (TX.x + XM) / 2 - 18, (TX.y + yP) / 2 - 6);
+    ctx.font = '400 12px Inter'; ctx.fillStyle = 'rgba(10,10,10,.6)';
+    ctx.fillText('sala vista de cima', 12, 20);
+  }
+  function desenharEspectro(st) {
+    const { ctx, w, h } = E, m = { l: 20, r: 20, t: 16, b: 30 }, pw = w - m.l - m.r, ph = h - m.t - m.b;
+    ctx.clearRect(0, 0, w, h);
+    const x = f => m.l + (f + 80) / 160 * pw, base = m.t + ph;
+    ctx.strokeStyle = PRETO; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(m.l, base); ctx.lineTo(m.l + pw, base); ctx.stroke();
+    ctx.fillStyle = 'rgba(10,10,10,.7)'; ctx.font = '400 12px Inter'; ctx.textAlign = 'center';
+    for (let f = -80; f <= 80; f += 20) { ctx.beginPath(); ctx.moveTo(x(f), base); ctx.lineTo(x(f), base + 6); ctx.stroke(); ctx.fillText((f < 0 ? '−' : f > 0 ? '+' : '') + Math.abs(f), x(f), base + 20); }
+    ctx.textAlign = 'right'; ctx.fillText('Hz', m.l + pw, base - 6);
+    ctx.textAlign = 'left'; ctx.fillText('espectro recebido', m.l + 2, m.t + 4);
+    // pico estático em 0 Hz e pico Doppler
+    const pico = (f0, a, larg) => f => a * Math.exp(-0.5 * Math.pow((f - f0) / larg, 2));
+    const est = pico(0, 0.55, 1.6), dop = pico(st.fd, 0.85, 3.5);
+    ctx.fillStyle = 'rgba(10,10,10,.18)'; ctx.beginPath(); ctx.moveTo(x(-80), base);
+    for (let f = -80; f <= 80; f += 0.5) ctx.lineTo(x(f), base - ph * est(f)); ctx.lineTo(x(80), base); ctx.fill();
+    if (st.v > 0) {
+      ctx.fillStyle = AMARELO; ctx.strokeStyle = PRETO; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x(-80), base);
+      for (let f = -80; f <= 80; f += 0.5) ctx.lineTo(x(f), base - ph * dop(f)); ctx.lineTo(x(80), base); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.textAlign = 'left'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 4;
+    ctx.strokeText('0 Hz: caminhos estáticos', x(0) + 8, base - ph * 0.55 - 4);
+    ctx.fillStyle = 'rgba(10,10,10,.7)'; ctx.fillText('0 Hz: caminhos estáticos', x(0) + 8, base - ph * 0.55 - 4);
+  }
+  let ult = performance.now();
+  function quadro() {
+    const agora = performance.now(), dt = Math.min(0.05, (agora - ult) / 1000); ult = agora;
+    if (!parado) {
+      yP += sentido * vel * 100 * dt * 0.55;          // ritmo visual um pouco mais lento que o real
+      if (yP < YLONGE) yP = YPERTO - 40; if (yP > YPERTO) yP = YLONGE + 40;
+    }
+    const st = estado();
+    desenharSala(st); desenharEspectro(st);
+    document.getElementById('lv').textContent = fmt(st.v, 1) + ' m/s';
+    document.getElementById('ll').textContent = fmt(st.dLdt, 2) + ' m/s';
+    document.getElementById('lf').textContent = (st.fd > 0.05 ? '+' : '') + fmt(st.fd, 0) + ' Hz';
+    requestAnimationFrame(quadro);
+  }
+  const b = { aprox: document.getElementById('aprox'), afast: document.getElementById('afast'), parar: document.getElementById('parar') };
+  function marcar(k) { Object.keys(b).forEach(n => b[n].classList.toggle('on', n === k)); }
+  b.aprox.addEventListener('click', () => { sentido = 1; parado = false; marcar('aprox'); });
+  b.afast.addEventListener('click', () => { sentido = -1; parado = false; marcar('afast'); });
+  b.parar.addEventListener('click', () => { parado = true; marcar('parar'); });
+  const r = document.getElementById('vel'), vv = document.getElementById('vv');
+  const atualizarV = () => { vel = +r.value; vv.textContent = fmt(vel, 1) + ' m/s'; };
+  r.addEventListener('input', atualizarV); atualizarV();
+  requestAnimationFrame(quadro);
+})();
+</script>
+</body>
+</html>

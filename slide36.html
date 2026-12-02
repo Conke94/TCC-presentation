@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>36 · Limitações e trabalhos futuros</title>
+<link rel="stylesheet" href="assets/fontes.css">
+<link rel="stylesheet" href="assets/tema.css">
+<style>
+  .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
+  .duas > div { border-top: 5px solid var(--preto); padding-top: 12px; }
+  .duas h3 { font: 500 26px/1.1 var(--serifa); margin: 0 0 12px; }
+  .duas .lista li { font-size: 16.5px; margin-bottom: 9px; }
+  [data-de] { opacity: 0; }
+</style>
+</head>
+<body>
+<main class="palco">
+  <header class="cab"><span class="secao">Conclusões</span><h2>Limitações e trabalhos futuros</h2></header>
+
+  <section class="conteudo">
+    <div class="duas">
+      <div data-de="1"><h3>Limitações</h3>
+        <ul class="lista">
+          <li>Um único conjunto de dados: mesma placa (Intel 5300) e três salas.</li>
+          <li>Gravações de 3 s, sem o instante em que a atividade acontece.</li>
+          <li>Fluxo final escolhido com o ARI no próprio conjunto: algum otimismo.</li>
+          <li>A padronização por sessão precisa de um lote de gravações da sessão nova.</li>
+          <li>Misturas sem bloqueio entre pessoas; separação limitada a 60 dimensões.</li>
+          <li>Perfil Doppler com faixas assimétricas; remoção de picos acima de 10% em 32% das gravações.</li>
+        </ul></div>
+      <div data-de="2"><h3>Trabalhos futuros</h3>
+        <ul class="lista">
+          <li>Separação com mais dimensões, gravações mais longas e início a partir dos grupos de uma pessoa.</li>
+          <li>Várias atividades por gravação: contar quem se move antes, agrupamento com sobreposição.</li>
+          <li>Perfil Doppler simétrico e revisão do critério de picos, medindo o efeito de cada mudança.</li>
+          <li>Segmentar o tempo para achar as transições (sentar, levantar).</li>
+          <li>Validar em outros conjuntos, outro hardware e na banda de 2,4 GHz.</li>
+          <li>Usar poucos rótulos só para <b>nomear</b> os grupos formados.</li>
+        </ul></div>
+    </div>
+  </section>
+
+  <nav class="controles">
+    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+    <button class="btn" data-passo="1">1 · Limitações</button>
+    <button class="btn" data-passo="2">2 · Trabalhos futuros</button>
+    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+  </nav>
+
+  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+</main>
+<script src="assets/ordem.js"></script>
+<script src="assets/nav.js"></script>
+<script src="assets/graficos.js"></script>
+<script>Passos.registrar(2, n => G.marcarPassos(n));</script>
+</body>
+</html>
