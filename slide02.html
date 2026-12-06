@@ -11,6 +11,11 @@
   #sala { width: 640px; height: 396px; }
   #osc { width: 418px; height: 396px; }
   .cab-fig { display: flex; justify-content: space-between; align-items: center; height: 18px; margin-bottom: 8px; }
+  .conteudo-figs { top: 214px; bottom: 56px; }
+  .rod .controles { position: static; height: auto; gap: 14px; }
+  .rod .btn { font-size: 11px; line-height: 1; padding: 2px 1px; border-bottom-width: 1px; }
+  .rod .btn.on { border-bottom-width: 3px; padding-bottom: 0; }
+  .rod .seta { font-size: 9px; line-height: 1; padding: 2px 4px; }
 </style>
 </head>
 <body>
@@ -18,6 +23,14 @@
   <header class="cab"><span class="secao">Motivação</span><h2>O corpo humano altera o sinal Wi-Fi</h2></header>
 
   <section class="conteudo">
+    <div class="layout-vertical">
+      <div class="linha-topo">
+        <p>O Wi-Fi Sensing faz o mesmo processo, entretanto usa ondas de rádio Wi-Fi.</p>
+      </div>
+    </div>
+  </section>
+  
+  <section class="conteudo conteudo-figs">
     <div class="figs">
       <div>
         <div class="cab-fig"><span class="rotulo">Sala</span><span class="nota">Simulação ilustrativa, fora de escala</span></div>
@@ -30,16 +43,19 @@
     </div>
   </section>
 
-  <nav class="controles">
-    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
-    <button class="btn" data-passo="1">1 · Linha de visada</button>
-    <button class="btn" data-passo="2">2 · Móveis</button>
-    <button class="btn" data-passo="3">3 · Pessoa parada</button>
-    <button class="btn" data-passo="4">4 · Pessoa em movimento</button>
-    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
-  </nav>
-
-  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+  <footer class="rod">
+    <span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span>
+    <nav class="controles">
+      <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+      <button class="btn" data-passo="1">1 · Sala, Tx e Rx</button>
+      <button class="btn" data-passo="2">2 · Linha de visada</button>
+      <button class="btn" data-passo="3">3 · Móveis</button>
+      <button class="btn" data-passo="4">4 · Pessoa parada</button>
+      <button class="btn" data-passo="5">5 · Pessoa em movimento</button>
+      <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+    </nav>
+    <span class="pag"></span>
+  </footer>
 </main>
 <script src="assets/ordem.js"></script>
 <script src="assets/nav.js"></script>
@@ -58,7 +74,11 @@
     { tipo: 'estante', x: 452, y: 14, w: 112, h: 124, refY: 118, a: 0.35 },
     { tipo: 'mesa', x: 364, y: 282, w: 176, h: 88, refY: 26, a: 0.40 },
   ];
-  MOVEIS.forEach(m => { m.ref = { x: m.x + m.w / 2, y: m.y + m.refY }; });
+  const ESC_MOVEIS = 0.58; 
+  MOVEIS.forEach(m => {
+    m.cx = m.x + m.w / 2; m.cy = m.y + m.h / 2;
+    m.ref = { x: m.cx, y: m.cy + ESC_MOVEIS * (m.y + m.refY - m.cy) };
+  });
   const LAMBDA = 16;          // comprimento de onda ilustrativo (cm)
   const PESSOA_A = 0.55;      // intensidade da reflexão na pessoa
   const PESSOA_X0 = 232, PESSOA_Y = 318;
@@ -79,8 +99,8 @@
     const L0 = dist(TX, RX);
     const soma = (L, a) => { const ph = -2 * Math.PI * (L - L0) / LAMBDA; re += a * Math.cos(ph); im += a * Math.sin(ph); };
     if (chegou('direto', L0)) soma(L0, 1);                 // caminho direto (referência de fase)
-    if (passo >= 2) MOVEIS.forEach(m => { const L = dist(TX, m.ref) + dist(m.ref, RX); if (chegou('moveis', L)) soma(L, m.a); });
-    if (passo >= 3) { const c = centroPessoa(), L = dist(TX, c) + dist(c, RX); if (chegou('pessoa', L)) soma(L, PESSOA_A); }
+    if (passo >= 3) MOVEIS.forEach(m => { const L = dist(TX, m.ref) + dist(m.ref, RX); if (chegou('moveis', L)) soma(L, m.a); });
+    if (passo >= 4) { const c = centroPessoa(), L = dist(TX, c) + dist(c, RX); if (chegou('pessoa', L)) soma(L, PESSOA_A); }
     return Math.hypot(re, im);
   }
 
@@ -220,8 +240,10 @@
     ctx.clearRect(0, 0, w, h);
     // ondas saindo do Tx
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
-    for (let k = 0; k < 5; k++) {
-      const r = ((t * V_ONDA + k * 150) % 750);
+    if (revela.direto !== null) for (let k = 0; k < 5; k++) {
+      const bruto = (t - revela.direto) * V_ONDA - k * 150;
+      if (bruto < 0) continue;
+      const r = bruto % 750;
       ctx.strokeStyle = `rgba(10,10,10,${0.08 * (1 - r / 750)})`; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(TX.x, TX.y, r, 0, 2 * Math.PI); ctx.stroke();
     }
@@ -233,22 +255,26 @@
       ctx.strokeStyle = `rgba(10,10,10,${0.5 * (1 - r / 760)})`; ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.arc(TX.x, TX.y, r, 0, 2 * Math.PI); ctx.stroke();
     });
-    if (passo >= 2) MOVEIS.forEach(m => ecoRefletor(ctx, 'moveis', m.ref));
-    if (passo >= 3) ecoRefletor(ctx, 'pessoa', centroPessoa());
+    if (passo >= 3) MOVEIS.forEach(m => ecoRefletor(ctx, 'moveis', m.ref));
+    if (passo >= 4) ecoRefletor(ctx, 'pessoa', centroPessoa());
     ctx.restore();
     // caminhos, todos tracejados e andando do Tx para o Rx
-    if (passo >= 2) MOVEIS.forEach(m => caminhoParcial(ctx, [TX, m.ref, RX], 'rgba(10,10,10,.42)', 1.8, [7, 7], t, percorrido('moveis'), '#FFFFFF'));
+    if (passo >= 3) MOVEIS.forEach(m => caminhoParcial(ctx, [TX, m.ref, RX], 'rgba(10,10,10,.42)', 1.8, [7, 7], t, percorrido('moveis'), '#FFFFFF'));
     caminhoParcial(ctx, [TX, RX], 'rgba(10,10,10,.7)', 2.2, [10, 8], t, percorrido('direto'), '#FFFFFF');
-    if (passo >= 3) caminhoParcial(ctx, [TX, centroPessoa(), RX], AMARELO, 4.5, [13, 9], t, percorrido('pessoa'), AMARELO);
+    if (passo >= 4) caminhoParcial(ctx, [TX, centroPessoa(), RX], AMARELO, 4.5, [13, 9], t, percorrido('pessoa'), AMARELO);
     // móveis
-    if (passo >= 2) MOVEIS.forEach(m => DESENHO[m.tipo](ctx, m));
+    if (passo >= 3) MOVEIS.forEach(m => {
+      ctx.save(); ctx.translate(m.cx, m.cy); ctx.scale(ESC_MOVEIS, ESC_MOVEIS); ctx.translate(-m.cx, -m.cy);
+      DESENHO[m.tipo](ctx, m);
+      ctx.restore();
+    });
     // pessoa
-    if (passo >= 3) {
-      if (passo === 4) {   // trilha do movimento
+    if (passo >= 4) {
+      if (passo === 5) {   // trilha do movimento
         ctx.save(); ctx.strokeStyle = 'rgba(10,10,10,.25)'; ctx.setLineDash([3, 5]); ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(PESSOA_X0 - 112, PESSOA_Y + 38); ctx.lineTo(PESSOA_X0 + 112, PESSOA_Y + 38); ctx.stroke(); ctx.restore();
       }
-      pessoaDesenho(ctx, pessoa, passo === 4 ? 7 * Math.sin(2 * Math.PI * 1.6 * tAnda) : 0);
+      pessoaDesenho(ctx, pessoa, passo === 5 ? 7 * Math.sin(2 * Math.PI * 1.6 * tAnda) : 0);
     }
     antena(ctx, TX, 'Tx'); antena(ctx, RX, 'Rx');
   }
@@ -294,21 +320,21 @@
   function quadro() {
     const t = (performance.now() - t0) / 1000, dt = Math.min(0.05, t - ultimo); ultimo = t;
     agoraS = t;
-    if (passo === 4) { tAnda += dt; pessoa.x = PESSOA_X0 + 100 * Math.sin(tAnda * 1.5); }
+    if (passo === 5) { tAnda += dt; pessoa.x = PESSOA_X0 + 100 * Math.sin(tAnda * 1.5); }
     const v = canalH() + (Math.random() - 0.5) * 0.02;
     hist.push({ t, v });
     while (hist.length && t - hist[0].t > JANELA + 0.5) hist.shift();
     desenharSala(t); desenharOsc(t);
     requestAnimationFrame(quadro);
   }
-  Passos.registrar(4, n => {
+  Passos.registrar(5, n => {
     const agora = (performance.now() - t0) / 1000;
     if (n !== passo || !marcas.length) marcas.push({ t: agora, n });
     passo = n;
-    if (n < 4) { pessoa.x = PESSOA_X0; tAnda = 0; }
-    if (revela.direto === null) revela.direto = agora + 0.35;   // o 1º pulso sai logo depois que o slide aparece
-    revela.moveis = n >= 2 ? (revela.moveis === null ? agora : revela.moveis) : null;
-    revela.pessoa = n >= 3 ? (revela.pessoa === null ? agora : revela.pessoa) : null;
+    if (n < 5) { pessoa.x = PESSOA_X0; tAnda = 0; }
+    revela.direto = n >= 2 ? (revela.direto === null ? agora : revela.direto) : null;
+    revela.moveis = n >= 3 ? (revela.moveis === null ? agora : revela.moveis) : null;
+    revela.pessoa = n >= 4 ? (revela.pessoa === null ? agora : revela.pessoa) : null;
   });
   requestAnimationFrame(quadro);
 })();

@@ -7,15 +7,21 @@
 <link rel="stylesheet" href="assets/fontes.css">
 <link rel="stylesheet" href="assets/tema.css">
 <style>
-  .texto { width: 390px; flex: none; }
-  .texto p { font-size: 19px; }
-  .dir { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .pilha10 { width: 100%; height: 100%; display: flex; flex-direction: column; }
+  .topo10 p { font-size: 19px; margin: 0 0 4px; }
+  .topo10 .centro { text-align: center; }
+  .topo10 .centro .formula { display: block; margin: 0 auto; text-align: center; }
+  .meio10 { margin: auto 0; display: flex; gap: 30px; justify-content: center; align-items: flex-start; }
   #sala { width: 650px; height: 236px; }
-  #esp { width: 650px; height: 150px; }
-  .leituras { display: flex; gap: 34px; }
-  .leituras div { font: 400 13px/1.2 var(--sans); color: var(--tinta-2); }
-  .leituras b { display: block; font: 500 24px/1.2 var(--sans); color: var(--preto); font-variant-numeric: tabular-nums; margin-top: 2px; }
-  .leituras .fd b { background: linear-gradient(transparent 60%, var(--amarelo) 60%); width: fit-content; }
+  #esp { width: 420px; height: 236px; }
+  .base10 p { font-size: 19px; margin: 0; }
+  /* os controles saíram da área de conteúdo, então o limite inferior também desce */
+  .conteudo { bottom: 56px; }
+  /* controles em miniatura, no rodapé (entre o autor e o nº da página) */
+  .rod .controles { position: static; height: auto; gap: 14px; }
+  .rod .btn { font-size: 11px; line-height: 1; padding: 2px 1px; border-bottom-width: 1px; }
+  .rod .btn.on { border-bottom-width: 3px; padding-bottom: 0; }
+  .rod .deslizante { font-size: 11px; }
 </style>
 </head>
 <body>
@@ -23,33 +29,32 @@
   <header class="cab"><span class="secao">Fundamentos</span><h2>Efeito Doppler</h2></header>
 
   <section class="conteudo">
-    <div class="colunas" style="gap:46px">
-      <div class="texto">
-        <p>Quando o corpo se move, o comprimento do caminho <i>L</i> (Tx → pessoa → Rx) muda, e a frequência recebida se desloca:</p>
-        <div class="formula">f<sub>D</sub> = −(1/λ) · d<i>L</i>/d<i>t</i></div>
-        <p>Em 5,32 GHz, 1/λ ≈ 18 m⁻¹: <span class="marca">cada 1 m/s de variação em <i>L</i> desloca ≈ 18 Hz</span>.</p>
-        <p class="menor">d<i>L</i>/d<i>t</i> não é a velocidade da pessoa. Como o caminho vai até ela e volta, ele pode variar até duas vezes mais rápido que a pessoa; perto da linha entre Tx e Rx, quase não muda.</p>
+    <div class="pilha10">
+      <div class="topo10">
+        <p>Quando o corpo se move, as ondas que refletem na pessoa percorrem um caminho <i>L</i> de comprimento variável e, consequentemente, chegam ao receptor com a frequência deslocada (efeito Doppler):</p>
+        <div class="centro"><div class="formula">f<sub>D</sub> = −(1/λ) · d<i>L</i>/d<i>t</i></div></div>
       </div>
-      <div class="dir">
+      <div class="meio10">
         <div class="fig"><canvas id="sala"></canvas></div>
-        <div class="leituras">
-          <div>velocidade da pessoa<b id="lv"></b></div>
-          <div>variação do caminho<b id="ll"></b></div>
-          <div class="fd">desvio Doppler<b id="lf"></b></div>
-        </div>
         <div class="fig"><canvas id="esp"></canvas></div>
+      </div>
+      <div class="base10">
+        <p>Em 5,32 GHz, cada 5,6 cm de variação em <i>L</i> dá uma volta completa do fasor. Se <i>L</i> varia a 1 m/s, são <span class="marca">≈ 18 voltas por segundo, ou seja, ≈ 18 Hz</span>.</p>
       </div>
     </div>
   </section>
 
-  <nav class="controles">
+
+  <footer class="rod">
+    <span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span>
+    <nav class="controles">
     <button class="btn" id="aprox">Aproximar da linha Tx–Rx</button>
     <button class="btn on" id="afast">Afastar</button>
     <button class="btn" id="parar">Parar</button>
     <label class="deslizante">Velocidade <input type="range" id="vel" min="0.2" max="2" step="0.1" value="1"><span class="valor" id="vv"></span></label>
   </nav>
-
-  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+    <span class="pag"></span>
+  </footer>
 </main>
 <script src="assets/ordem.js"></script>
 <script src="assets/nav.js"></script>
@@ -129,9 +134,6 @@
     }
     const st = estado();
     desenharSala(st); desenharEspectro(st);
-    document.getElementById('lv').textContent = fmt(st.v, 1) + ' m/s';
-    document.getElementById('ll').textContent = fmt(st.dLdt, 2) + ' m/s';
-    document.getElementById('lf').textContent = (st.fd > 0.05 ? '+' : '') + fmt(st.fd, 0) + ' Hz';
     requestAnimationFrame(quadro);
   }
   const b = { aprox: document.getElementById('aprox'), afast: document.getElementById('afast'), parar: document.getElementById('parar') };

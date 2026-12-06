@@ -7,12 +7,19 @@
 <link rel="stylesheet" href="assets/fontes.css">
 <link rel="stylesheet" href="assets/tema.css">
 <style>
-  #vis { width: 690px; height: 430px; flex: none; }
+  .pilha8 { flex: 1; width: 100%; display: flex; flex-direction: column; gap: 6px; }
+  #explica { width: 100%; min-height: 120px; }
+  #explica p { font-size: 19px; }
+  #explica .grande { text-align: center; }
+  #vis { width: 100%; height: 320px; flex: none; display: block; }
   #vis .camada { transition: opacity .5s ease; }
-  .texto { flex: 1; padding-top: 4px; }
-  .texto .grande { margin: 8px 0 10px; }
-  .texto p { font-size: 19px; }
-  #explica { min-height: 250px; }
+  /* os controles saíram da área de conteúdo, então o limite inferior também desce */
+  .conteudo { bottom: 56px; }
+  /* controles de passo em miniatura, no rodapé (entre o autor e o nº da página) */
+  .rod .controles { position: static; height: auto; gap: 14px; }
+  .rod .btn { font-size: 11px; line-height: 1; padding: 2px 1px; border-bottom-width: 1px; }
+  .rod .btn.on { border-bottom-width: 3px; padding-bottom: 0; }
+  .rod .seta { font-size: 9px; line-height: 1; padding: 2px 4px; }
 </style>
 </head>
 <body>
@@ -20,23 +27,26 @@
   <header class="cab"><span class="secao">Fundamentos</span><h2>MIMO e subportadoras OFDM</h2></header>
 
   <section class="conteudo">
-    <div class="colunas" style="gap:40px">
+    <div class="pilha8">
+      <div id="explica"></div>
       <svg id="vis" viewBox="0 0 690 430" aria-label="Enlaces, banda de frequência e subportadoras"></svg>
-      <div class="texto"><div id="explica"></div></div>
     </div>
   </section>
 
-  <nav class="controles">
-    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
-    <button class="btn" data-passo="1">1 · Enlaces</button>
-    <button class="btn" data-passo="2">2 · Banda</button>
-    <button class="btn" data-passo="3">3 · Subportadoras</button>
-    <button class="btn" data-passo="4">4 · Movimento</button>
-    <button class="btn" data-passo="5">5 · 270 medidas</button>
-    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
-  </nav>
+  <footer class="rod">
+    <span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span>
 
-  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+    <nav class="controles">
+      <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+      <button class="btn" data-passo="1">1 · Enlaces</button>
+      <button class="btn" data-passo="2">2 · Banda</button>
+      <button class="btn" data-passo="3">3 · Subportadoras</button>
+      <button class="btn" data-passo="4">4 · Movimento</button>
+      <button class="btn" data-passo="5">5 · 270 medidas</button>
+      <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+    </nav>
+    <span class="pag"></span>
+  </footer>
 </main>
 <script src="assets/ordem.js"></script>
 <script src="assets/nav.js"></script>
@@ -52,10 +62,10 @@
 
   const TEXTOS = {
     1: '<p>O transmissor (Tx) e o receptor (Rx) têm <b>3 antenas</b> cada. Cada par de antenas forma um enlace.</p><div class="grande">3 × 3 = 9 enlaces</div><p class="menor">Cada enlace vê o ambiente por um caminho um pouco diferente.</p>',
-    2: '<p>O Wi-Fi opera em duas bandas, 2,4 GHz e 5 GHz. Cada transmissão ocupa um <b>canal de 20 MHz</b>.</p><p>No WiMANS, a banda de 5 GHz usa o <span class="marca">canal 64, centrado em 5,32 GHz</span>. Nessa escala, os 20 MHz do canal quase não aparecem.</p>',
-    3: '<p>Dentro do canal, o OFDM divide os 20 MHz em <b>56 subportadoras</b> espaçadas de 312,5 kHz, cada uma levando parte dos dados.</p><p>A placa Intel 5300 informa a CSI de <span class="marca">30 dessas subportadoras</span>, em destaque.</p>',
-    4: '<p>Como cada subportadora tem uma frequência um pouco diferente, <b>o mesmo movimento muda cada uma de um jeito</b>.</p><p class="menor">Simulação de um enlace com uma pessoa se movendo: cada barra é a amplitude recebida em uma subportadora.</p>',
-    5: '<p>Juntando os 9 enlaces e as 30 subportadoras:</p><div class="grande">9 × 30 = 270</div><p>medidas complexas por pacote, cerca de <b>1.000 pacotes por segundo</b>: 270 pontos de vista do mesmo movimento.</p>',
+    2: '<p>O Wi-Fi opera em duas bandas, 2,4 GHz e 5 GHz. Cada transmissão ocupa um <b>canal de 20 MHz</b>.</p>',
+    3: '<p>Dentro do canal, o OFDM divide os 20 MHz em <b>56 subportadoras</b>, cada uma levando parte dos dados.</p>',
+    4: '<p>Como cada subportadora tem uma frequência um pouco diferente, <b>o mesmo movimento muda cada uma de um jeito</b>.</p>',
+    5: '<p>Juntando os 9 enlaces e as 30 subportadoras, temos <b>9 × 30 = 270</b> medidas complexas por pacote, cerca de <b>1.000 pacotes por segundo</b>: 270 pontos de vista do mesmo movimento.</p>',
   };
 
   /* ================================================= 1. enlaces */
@@ -70,8 +80,7 @@
       txt(r === 'Tx' ? x - 26 : x + 26, y + 6, r + (k + 1), { 'font-size': 17, 'font-weight': 600, 'text-anchor': r === 'Tx' ? 'end' : 'start' }, g1);
     });
   });
-  txt(345, 68, 'enlace Tx1 → Rx1', { 'font-size': 14, 'text-anchor': 'middle', fill: 'rgba(10,10,10,.7)' }, g1);
-  txt(345, 420, 'cada linha é um enlace (par de antenas)', { 'font-size': 13, 'text-anchor': 'middle', fill: 'rgba(10,10,10,.6)' }, g1);
+  txt(345, 68, 'enlace', { 'font-size': 14, 'text-anchor': 'middle', fill: 'rgba(10,10,10,.7)' }, g1);
 
   /* ================================================= 2 e 3. eixo de frequência com zoom */
   const g2 = camada();
@@ -122,8 +131,8 @@
     // marcador do canal 64 na visão geral
     if (span > 1) {
       el('path', { d: `M${x(FC)} ${TOPO + 36} l-7 -12 h14 z`, fill: '#0A0A0A' }, desenhoF);
-      el('line', { x1: x(FC), y1: TOPO + 24, x2: x(FC) + 34, y2: TOPO - 6, stroke: '#0A0A0A', 'stroke-width': 1.2 }, desenhoF);
-      txt(x(FC) + 38, TOPO - 10, 'canal 64 (5,32 GHz, 20 MHz)', { 'font-size': 13, 'font-weight': 600 }, desenhoF);
+      el('line', { x1: x(FC), y1: TOPO + 24, x2: x(FC) - 34, y2: TOPO - 6, stroke: '#0A0A0A', 'stroke-width': 1.2 }, desenhoF);
+      txt(x(FC) - 38, TOPO - 10, 'canal 64 (5,32 GHz, 20 MHz)', { 'font-size': 13, 'font-weight': 600, 'text-anchor': 'end' }, desenhoF);
     }
     // marcas do eixo
     const passos = [1, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01, 0.005, 0.002];
@@ -135,9 +144,9 @@
       txt(xx, EIXO + 26, virgula(f.toFixed(dec)), { 'font-size': forte ? 15 : 13, 'font-weight': forte ? 700 : 400, 'text-anchor': 'middle' }, ticksF);
     }
     txt(PX0, EIXO + 46, 'GHz', { 'font-size': 13, fill: 'rgba(10,10,10,.6)' }, ticksF);
-    titulo2.textContent = span > 1 ? 'Espectro de 0 a 10 GHz (5 GHz no centro)' : span > 0.1 ? 'Zoom: canais de 20 MHz da banda de 5 GHz' : 'Zoom: o canal 64 e suas subportadoras';
+    titulo2.textContent = span > 1 ? 'Espectro do Wi-Fi: bandas de 2,4 GHz e 5 GHz' : span > 0.1 ? 'Zoom: canais de 20 MHz da banda de 5 GHz' : 'Zoom: o canal 64 e suas subportadoras';
   }
-  const R0 = [0, 10], R1 = [5.10, 5.54], R2 = [5.3075, 5.3325];
+  const R0 = [1.8, 6.4], R1 = [5.10, 5.54], R2 = [5.3075, 5.3325];
   let faixa = R0.slice(), animF = null;
   function animarFaixa(rotas) {
     cancelAnimationFrame(animF);
@@ -169,13 +178,20 @@
   txt(345, 362, 'subportadora', { 'font-size': 13, 'text-anchor': 'middle', fill: 'rgba(10,10,10,.6)' }, g4);
   // caminhos: direto, reflexões estáticas e a pessoa (comprimentos em metros)
   const C = 299792458;
+  const mov = t => 0.035 * Math.sin(0.5 * t);   // pessoa: ±3,5 cm, um vaivém a cada ≈ 12,6 s
   function canal(k, t, desloc) {
     const f = (FC + k * DF) * 1e9;
-    const caminhos = [[5.4, 0.8], [9.7 + desloc[0], 0.6], [14.2 + desloc[1], 0.55], [21.5 + desloc[2], 0.45], [27.9 + desloc[0] * 2, 0.35], [7.5 + 0.9 * Math.sin(0.8 * t) + desloc[3], 0.6]];
+    const caminhos = [[5.4, 0.8], [9.7 + desloc[0], 0.6], [14.2 + desloc[1], 0.55], [21.5 + desloc[2], 0.45], [27.9 + desloc[0] * 2, 0.35], [7.5 + mov(t) + desloc[3], 0.6]];
     let re = 0, im = 0;
     caminhos.forEach(([L, a]) => { const ph = -2 * Math.PI * f * L / C; re += a * Math.cos(ph); im += a * Math.sin(ph); });
     return Math.hypot(re, im);
   }
+  // referência: o mesmo enlace sem movimento (tracejado)
+  const altura = v => Math.min(280, 78 * v);
+  el('path', { d: SUBC.map((k, i) => (i ? 'L' : 'M') + (36 + i * 20.8 + 7) + ' ' + (340 - altura(canal(k, 0, [0, 0, 0, 0])))).join(' '),
+               fill: 'none', stroke: 'rgba(10,10,10,.55)', 'stroke-width': 1.6, 'stroke-dasharray': '6 4' }, g4);
+  const leit4 = txt(660, 62, '', { 'font-size': 13, 'font-weight': 600, 'text-anchor': 'end' }, g4);
+  txt(30, 62, '- - -  referência sem movimento', { 'font-size': 12.5, fill: 'rgba(10,10,10,.6)' }, g4);
 
   /* ================================================= 5. mapa 9 x 30 */
   const g5 = camada();
@@ -190,7 +206,8 @@
   el('rect', { x: 111, y: 69, width: 30 * 18.2 + 1, height: 9 * 30 + 1, fill: 'none', stroke: '#0A0A0A', 'stroke-width': 1.4 }, g5);
   txt(112, 362, 'subportadora 1', { 'font-size': 12.5 }, g5);
   txt(112 + 30 * 18.2, 362, '30', { 'font-size': 12.5, 'text-anchor': 'end' }, g5);
-  txt(385, 400, 'cor: amplitude (branco = baixa, preto = alta); simulação', { 'font-size': 12.5, 'text-anchor': 'middle', fill: 'rgba(10,10,10,.6)' }, g5);
+  txt(385, 400, 'linha = enlace · coluna = subportadora · cor = amplitude (branco baixa, preto alta) · simulação', { 'font-size': 12.5, 'text-anchor': 'middle', fill: 'rgba(10,10,10,.6)' }, g5);
+  const leit5 = txt(660, 40, '', { 'font-size': 13, 'font-weight': 600, 'text-anchor': 'end' }, g5);
   // deslocamentos fixos por enlace (cada par de antenas vê caminhos um pouco diferentes)
   const DESL = ROTULOS.map((_, i) => [0.61 * i, 0.83 * ((i * 5) % 9), 0.47 * ((i * 7) % 9), 0.029 * ((i * 4) % 9)]);
   function cor(v) {   // branco → amarelo → preto
@@ -203,18 +220,21 @@
   /* ================================================= laço de animação */
   const camadas = { 1: g1, 2: g2, 3: g2, 4: g4, 5: g5 };
   let passo = 1;
-  const t0 = performance.now();
+  let t0 = performance.now();   // reinicia a cada passo: o movimento sempre começa em 0 cm
   function quadro() {
     const t = (performance.now() - t0) / 1000;
+    const cm = mov(t) * 100, rot = 'pessoa: ' + (cm < 0 ? '−' : '+') + virgula(Math.abs(cm).toFixed(1)) + ' cm';
     if (passo === 4) {
+      leit4.textContent = rot;
       let d = '';
       SUBC.forEach((k, i) => {
-        const h = Math.min(280, 78 * canal(k, t, [0, 0, 0, 0]));
+        const h = altura(canal(k, t, [0, 0, 0, 0]));
         barras[i].setAttribute('y', 340 - h); barras[i].setAttribute('height', h);
         d += (i ? ' L' : 'M') + (36 + i * 20.8 + 7) + ' ' + (340 - h);
       });
       contorno.setAttribute('d', d);
     } else if (passo === 5) {
+      leit5.textContent = rot;
       ROTULOS.forEach((_, i) => SUBC.forEach((k, j) => {
         const v = Math.min(1, canal(k, t, DESL[i]) / 3.0);
         celulas[i * 30 + j].setAttribute('fill', cor(v));
@@ -224,7 +244,7 @@
   }
 
   Passos.registrar(5, (n, antes) => {
-    passo = n;
+    passo = n; t0 = performance.now();
     [g1, g2, g4, g5].forEach(g => g.setAttribute('opacity', camadas[n] === g ? 1 : 0));
     document.getElementById('explica').innerHTML = TEXTOS[n];
     if (n === 2) { if (antes === 3) animarFaixa([R1, R0]); else { cancelAnimationFrame(animF); faixa = R0.slice(); desenharFaixa(R0[0], R0[1]); } }

@@ -7,18 +7,24 @@
 <link rel="stylesheet" href="assets/fontes.css">
 <link rel="stylesheet" href="assets/tema.css">
 <style>
-  .fatos { width: 470px; flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 30px; align-content: start; }
-  .fato { border-top: 1.5px solid var(--preto); padding-top: 10px; }
+  .pilha { height: 100%; width: 100%; display: flex; flex-direction: column; }
+  .topo { display: flex; gap: 56px; align-items: flex-start; }
+  .grafico { flex: none; }
+  .atividades { flex: 1; }
+  .ativ { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 14px; margin-top: 16px; }
+  .ativ span { font: 500 19px/1.2 var(--sans); padding-left: 16px; position: relative; }
+  .ativ span::before { content: ""; position: absolute; left: 0; top: 6px; width: 8px; height: 8px; background: var(--amarelo); }
+  #barras { width: 570px; height: 196px; }
+  .fatos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px; margin: auto 0; }   /* centrados no espaço entre o gráfico e a base */
+  .fato { border-top: 1.5px solid var(--preto); padding-top: 10px; opacity: 0; transform: translateY(10px); transition: opacity .45s ease, transform .45s ease; }
+  .fato.on { opacity: 1; transform: none; }
   .fato .v { font: 500 42px/1 var(--serifa); }
   .fato .d { font: 400 15px/1.35 var(--sans); color: var(--tinta-2); margin-top: 6px; }
-  .dir { flex: 1; }
-  .ativ { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 14px; margin: 10px 0 22px; }
-  .ativ span { font: 500 16px/1.2 var(--sans); padding-left: 14px; position: relative; }
-  .ativ span::before { content: ""; position: absolute; left: 0; top: 5px; width: 7px; height: 7px; background: var(--amarelo); }
-  .ativ i { display: block; font: italic 400 12px/1.3 var(--sans); color: var(--tinta-3); }
-  #barras { width: 570px; height: 196px; }
-  .neste { position: absolute; left: 0; right: 0; bottom: 0; border-left: 8px solid var(--amarelo); padding: 4px 0 4px 16px;
-           font: 400 17px/1.4 var(--sans); }
+  .conteudo { bottom: 56px; }
+  .rod .controles { position: static; height: auto; gap: 14px; }
+  .rod .btn { font-size: 11px; line-height: 1; padding: 2px 1px; border-bottom-width: 1px; }
+  .rod .btn.on { border-bottom-width: 3px; padding-bottom: 0; }
+  .rod .seta { font-size: 9px; line-height: 1; padding: 2px 4px; }
 </style>
 </head>
 <body>
@@ -26,30 +32,43 @@
   <header class="cab"><span class="secao">Fundamentos</span><h2>O conjunto de dados WiMANS</h2></header>
 
   <section class="conteudo">
-    <div class="colunas" style="height:auto">
+    <div class="pilha">
+      <div class="topo">
+        <div class="grafico">
+          <div class="rotulo">Gravações em 5 GHz por número de pessoas</div>
+          <svg id="barras" viewBox="0 0 570 196" aria-label="Gravações em 5 GHz por número de pessoas"></svg>
+        </div>
+        <div class="atividades">
+          <div class="rotulo">As 9 atividades</div>
+          <div class="ativ">
+            <span>nada</span><span>andar</span><span>girar</span>
+            <span>pular</span><span>acenar</span><span>deitar</span>
+            <span>pegar objeto</span><span>sentar</span><span>levantar</span>
+          </div>
+        </div>
+      </div>
       <div class="fatos">
         <div class="fato"><div class="v">11.286</div><div class="d">gravações de 3 s</div></div>
-        <div class="fato"><div class="v">2</div><div class="d">bandas: 2,4 e 5 GHz<br>(cada cena gravada nas duas)</div></div>
-        <div class="fato"><div class="v">3</div><div class="d">salas: sala de aula,<br>sala de reunião e sala vazia</div></div>
-        <div class="fato"><div class="v">0 a 5</div><div class="d">pessoas por gravação,<br>entre 6 voluntários</div></div>
-        <div class="fato"><div class="v">9</div><div class="d">atividades, com um rótulo<br>por pessoa</div></div>
-        <div class="fato"><div class="v">3 × 3</div><div class="d">antenas (Intel 5300), 30 subportadoras,<br>≈ 1.000 pacotes por segundo</div></div>
-      </div>
-      <div class="dir">
-        <div class="rotulo">As 9 atividades</div>
-        <div class="ativ">
-          <span>nada</span><span>andar</span><span>girar</span>
-          <span>pular</span><span>acenar</span><span>deitar</span>
-          <span>pegar objeto</span><span>sentar</span><span>levantar</span>
-        </div>
-        <div class="rotulo">Gravações em 5 GHz por número de pessoas</div>
-        <svg id="barras" viewBox="0 0 570 196" aria-label="Gravações em 5 GHz por número de pessoas"></svg>
+        <div class="fato"><div class="v">2</div><div class="d">bandas: 2,4 e 5 GHz (cada cena gravada nas duas)</div></div>
+        <div class="fato"><div class="v">3</div><div class="d">salas: sala de aula, sala de reunião e sala vazia</div></div>
+        <div class="fato"><div class="v">3 × 3</div><div class="d">antenas (Intel 5300), 30 subportadoras, ≈ 1.000 pacotes por segundo</div></div>
       </div>
     </div>
-    <div class="neste"><b>Neste trabalho:</b> banda de 5 GHz (5.643 gravações). O agrupamento principal usa as 1.782 gravações com uma pessoa (18 sessões de 99); as gravações com 2 a 5 pessoas mostram os limites da abordagem.</div>
   </section>
 
-  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="nota">Huang et al. (2024) · <span class="pag"></span></span></footer>
+  <footer class="rod">
+    <span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span>
+    <nav class="controles">
+      <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+      <button class="btn" data-passo="1">1 · Visão geral</button>
+      <button class="btn" data-passo="2">2 · Gravações</button>
+      <button class="btn" data-passo="3">3 · Bandas</button>
+      <button class="btn" data-passo="4">4 · Salas</button>
+      <button class="btn" data-passo="5">5 · Antenas</button>
+      <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+    </nav>
+    <span class="nota">Huang et al. (2024) · <span class="pag"></span></span>
+  </footer>
 </main>
 <script src="assets/ordem.js"></script>
 <script src="assets/nav.js"></script>
@@ -81,6 +100,10 @@
     };
     f();
   }, 300);
+
+  // cartões do dataset, cumulativos: nenhum, depois 1, 2, 3 e 4
+  const cartoes = document.querySelectorAll('.fato');
+  Passos.registrar(5, n => cartoes.forEach((c, k) => c.classList.toggle('on', k < n - 1)));
 })();
 </script>
 </body>

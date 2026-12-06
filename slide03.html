@@ -29,6 +29,7 @@
   #fluxo .card-rot { transition: opacity .3s ease; }
   .linha-base {
     width: 100%;
+    margin-top: 40px;          /* texto de baixo mais afastado do diagrama */
   }
   .linha-base p {
     font-size: 19px;
@@ -37,6 +38,15 @@
     font-size: 15px;
     margin-top: 8px;
   }
+
+  /* os controles saíram da área de conteúdo, então o limite inferior também desce */
+  .conteudo { bottom: 56px; }
+
+  /* controles de passo em miniatura, no espaço livre do rodapé (entre o autor e o nº da página) */
+  .rod .controles { position: static; height: auto; gap: 14px; }
+  .rod .btn { font-size: 11px; line-height: 1; padding: 2px 1px; border-bottom-width: 1px; }
+  .rod .btn.on { border-bottom-width: 3px; padding-bottom: 0; }
+  .rod .seta { font-size: 9px; line-height: 1; padding: 2px 4px; }
 </style>
 </head>
 <body>
@@ -51,24 +61,26 @@
 
       <svg id="fluxo" viewBox="0 0 680 335" aria-label="Fluxo da rotulagem em duas salas"></svg>
 
-      <div class="linha-base">
-        <p>Rotular é caro, e o modelo aprende as particularidades da sala. Em outro ambiente, o desempenho cai e é preciso <span class="marca">coletar e rotular de novo</span>.</p>
+      <div class="linha-base some">
+        <p>Em artigos estudados, quando há mudança de ambiente o desempenho cai e é preciso <span class="marca">coletar e rotular de novo</span>.</p>
         <p class="nota">Yang et al. (2023); Zheng et al. (2019).</p>
       </div>
     </div>
   </section>
 
-  <nav class="controles">
-    <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
-    <button class="btn" data-passo="1">1 · Coletar na sala A</button>
-    <button class="btn" data-passo="2">2 · Rotular à mão</button>
-    <button class="btn" data-passo="3">3 · Treinar</button>
-    <button class="btn" data-passo="4">4 · Mudar de sala</button>
-    <button class="btn" data-passo="5">5 · Rotular de novo</button>
-    <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
-  </nav>
-
-  <footer class="rod"><span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span><span class="pag"></span></footer>
+  <footer class="rod">
+    <span>Gabriel Moro Conke e Patrick Razzoto · UTFPR</span>
+    <nav class="controles">
+      <button class="seta" data-passo-ant aria-label="Passo anterior">◀</button>
+      <button class="btn" data-passo="1">1 · Coletar na sala A</button>
+      <button class="btn" data-passo="2">2 · Rotular à mão</button>
+      <button class="btn" data-passo="3">3 · Treinar</button>
+      <button class="btn" data-passo="4">4 · Mudar de sala</button>
+      <button class="btn" data-passo="5">5 · Rotular de novo</button>
+      <button class="seta" data-passo-prox aria-label="Próximo passo">▶</button>
+    </nav>
+    <span class="pag"></span>
+  </footer>
 </main>
 <script src="assets/ordem.js"></script>
 <script src="assets/nav.js"></script>
@@ -150,6 +162,7 @@
     });
   }
   const mostra = (g, s) => g.classList.toggle('oculto', !s);
+  const linhaBase = document.querySelector('.linha-base');
 
   Passos.registrar(5, (n, antes) => {
     timers.forEach(clearTimeout); timers = [];
@@ -159,6 +172,9 @@
     mostra(modelo, n >= 3); mostra(ok, n >= 3);
     mostra(salaB, n >= 4); mostra(cB.g, n >= 4); mostra(falha, n >= 4);
     rotular(cB, n >= 5, anima && n === 5);
+    // o texto final só entra depois do passo "Rotular de novo" (e da animação dos rótulos da sala B)
+    if (n >= 5 && anima) timers.push(setTimeout(() => linhaBase.classList.add('mostra'), 180 * 6 + 300));
+    else linhaBase.classList.toggle('mostra', n >= 5);
   });
 })();
 </script>
